@@ -1,0 +1,1488 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="《清明上河图 · 千年汴河》交互式 3D 东方数字艺术品：一条 420 米连贯长河穿越北宋宣和、清末民国、八十年代与当代滨水，搭载 Kuwahara 手绘笔触、实时水面倒影、千年时空之镜与四代动态声景。">
+<meta name="theme-color" content="#f4ecda">
+<meta property="og:type" content="website">
+<meta property="og:title" content="清明上河图 · 千年汴河时间长卷（数字艺术装置）">
+<meta property="og:description" content="从北宋宣和虹桥出发，顺一条汴河走过千年中国。实时 Kuwahara 宋画手绘笔触、时空之镜、八景微剧情与四代声景交响。">
+<meta property="og:image" content="assets/cover.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%239c2f23'/><text x='16' y='22.5' text-anchor='middle' font-size='18' font-family='serif' fill='%23f4ead5'>汴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<title>清明上河图 · 千年汴河时间长卷 · 三维微缩界画</title>
+<style>
+  :root {
+    --silk: #f4ecda;
+    --silk-deep: #e8dcc2;
+    --ink: #241c15;
+    --ink-soft: #5c4e3d;
+    --ink-muted: #8b7b65;
+    --vermilion: #9e2e22;
+    --vermilion-hi: #bd3c2e;
+    --gold: #c49a45;
+    --gold-hi: #e5c478;
+    --jade: #3c665e;
+    --panel-bg: rgba(247, 240, 225, 0.86);
+    --panel-border: rgba(145, 116, 72, 0.34);
+    --panel-shadow: 0 14px 40px rgba(42, 30, 16, 0.16);
+    --btn-bg: rgba(138, 110, 68, 0.10);
+    --btn-hover: rgba(158, 46, 34, 0.12);
+    --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  body[data-theme="night"] {
+    --ink: #f0e5ce;
+    --ink-soft: #c7b89c;
+    --ink-muted: #8f8069;
+    --panel-bg: rgba(20, 16, 13, 0.84);
+    --panel-border: rgba(196, 154, 69, 0.34);
+    --panel-shadow: 0 18px 46px rgba(0, 0, 0, 0.52);
+    --btn-bg: rgba(255, 244, 220, 0.07);
+    --btn-hover: rgba(196, 154, 69, 0.22);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #dfd2b7;
+    font-family: var(--font-serif);
+    color: var(--ink);
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  canvas#c {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+  canvas#c.dragging { cursor: grabbing; }
+
+  /* 宣纸暗角框线（极克制的装裱感） */
+  #frameBorder {
+    position: fixed;
+    inset: 10px;
+    border: 1px solid rgba(176, 146, 94, 0.24);
+    pointer-events: none;
+    z-index: 8;
+    transition: border-color 0.6s ease;
+  }
+  body[data-theme="night"] #frameBorder {
+    border-color: rgba(204, 164, 92, 0.18);
+  }
+
+  /* ───── 展卷序幕 (Intro Overlay) ───── */
+  #intro {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: flex-end;
+    padding: clamp(32px, 6vw, 76px);
+    background:
+      linear-gradient(96deg, rgba(18, 14, 10, 0.80) 0%, rgba(18, 14, 10, 0.48) 42%, rgba(18, 14, 10, 0.06) 76%, rgba(18, 14, 10, 0) 100%),
+      linear-gradient(to top, rgba(16, 12, 8, 0.68) 0%, rgba(16, 12, 8, 0) 42%);
+    transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.75s;
+  }
+  #intro.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .intro-box {
+    max-width: 580px;
+    color: #f6ede0;
+    transform: translateY(0);
+    transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #intro.hidden .intro-box {
+    transform: translateY(18px);
+  }
+  .intro-kicker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    color: rgba(235, 214, 173, 0.85);
+    margin-bottom: 16px;
+  }
+  .seal {
+    display: inline-grid;
+    place-items: center;
+    padding: 3px 7px;
+    background: var(--vermilion);
+    color: #f8efe0;
+    font-family: var(--font-serif);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px rgba(255, 238, 212, 0.32), 0 2px 8px rgba(0, 0, 0, 0.28);
+  }
+  .intro-title-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+  .seal-tall {
+    writing-mode: vertical-rl;
+    padding: 7px 5px;
+    background: var(--vermilion);
+    color: #fbf2e3;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px rgba(255, 235, 205, 0.36);
+  }
+  .intro-box h1 {
+    margin: 0;
+    font-size: clamp(38px, 5.2vw, 62px);
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    line-height: 1.12;
+    color: #fbf4e6;
+    text-shadow: 0 6px 28px rgba(0, 0, 0, 0.48);
+  }
+  .intro-lead {
+    margin: 0 0 8px;
+    font-size: clamp(16px, 1.6vw, 20px);
+    letter-spacing: 0.12em;
+    color: #eedbb8;
+  }
+  .intro-desc {
+    margin: 0 0 26px;
+    font-size: 13.5px;
+    line-height: 1.9;
+    letter-spacing: 0.06em;
+    color: rgba(236, 224, 202, 0.80);
+    max-width: 490px;
+  }
+  .intro-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+  .btn-primary {
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    padding: 13px 30px 13px 34px;
+    background: #efe3ca;
+    color: #231a11;
+    border: 1px solid rgba(255, 248, 230, 0.7);
+    border-radius: 3px;
+    cursor: pointer;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+    transition: background 0.22s, transform 0.2s, box-shadow 0.22s;
+  }
+  .btn-primary:hover {
+    background: #fff6e3;
+    transform: translateY(-1px);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  }
+  .btn-ghost {
+    font: inherit;
+    font-size: 13px;
+    letter-spacing: 0.16em;
+    padding: 12px 20px;
+    background: rgba(22, 17, 12, 0.48);
+    color: #ebd8b5;
+    border: 1px solid rgba(225, 196, 142, 0.42);
+    border-radius: 3px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: background 0.22s, border-color 0.22s, color 0.22s;
+  }
+  .btn-ghost:hover {
+    background: rgba(158, 46, 34, 0.55);
+    border-color: rgba(240, 210, 160, 0.65);
+    color: #fff;
+  }
+  .intro-foot {
+    margin-top: 20px;
+    font-size: 11.5px;
+    letter-spacing: 0.14em;
+    color: rgba(214, 198, 170, 0.58);
+  }
+
+  /* ───── 顶部题跋与工具栏 (Top HUD) ───── */
+  #hud {
+    position: fixed;
+    top: 18px;
+    left: 22px;
+    right: 22px;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    pointer-events: none;
+    transition: opacity 0.55s ease, transform 0.55s ease;
+  }
+  body.intro-open #hud,
+  body.intro-open #dock,
+  body.intro-open #hintBar {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px);
+  }
+  body.intro-open #dock {
+    transform: translate(-50%, 16px);
+  }
+
+  .brand-card {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 10px 18px 10px 12px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    backdrop-filter: blur(12px);
+    box-shadow: var(--panel-shadow);
+    transition: background 0.5s, border-color 0.5s, color 0.5s;
+  }
+  .brand-seal {
+    width: 34px;
+    height: 38px;
+    background: var(--vermilion);
+    color: #faf0df;
+    border-radius: 3px;
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.08em;
+    text-align: center;
+    box-shadow: inset 0 0 0 1px rgba(255, 236, 206, 0.34);
+    flex: none;
+  }
+  .brand-title {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    line-height: 1.2;
+  }
+  .brand-sub {
+    margin-top: 4px;
+    font-size: 11.5px;
+    letter-spacing: 0.14em;
+    color: var(--ink-soft);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-sub .dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--vermilion);
+    display: inline-block;
+  }
+
+  .top-tools {
+    pointer-events: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    backdrop-filter: blur(12px);
+    box-shadow: var(--panel-shadow);
+    transition: background 0.5s, border-color 0.5s;
+  }
+  .tool-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .tool-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--panel-border);
+    margin: 0 3px;
+  }
+  .tool-btn {
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 5px 11px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+  .tool-btn:hover {
+    color: var(--ink);
+    background: var(--btn-hover);
+  }
+  .tool-btn.active {
+    background: var(--vermilion);
+    color: #fbf2e2;
+    border-color: rgba(255, 236, 206, 0.25);
+    box-shadow: 0 2px 8px rgba(158, 46, 34, 0.28);
+  }
+
+  /* ───── 底部展卷导览 + 十二时辰合一控制坞 (Bottom Scroll Dock) ───── */
+  #dock {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    z-index: 20;
+    width: min(820px, 94vw);
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px 16px 11px;
+    backdrop-filter: blur(14px);
+    box-shadow: var(--panel-shadow);
+    transition: background 0.5s, border-color 0.5s, opacity 0.55s, transform 0.55s;
+  }
+
+  .chapters {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-bottom: 9px;
+    margin-bottom: 9px;
+    border-bottom: 1px solid var(--panel-border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chapters::-webkit-scrollbar { display: none; }
+  .chap-label {
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    color: var(--ink-muted);
+    padding-right: 4px;
+    white-space: nowrap;
+    flex: none;
+  }
+  .chap-list {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 1;
+    justify-content: space-between;
+  }
+  .chap-btn {
+    font: inherit;
+    font-size: 12.5px;
+    letter-spacing: 0.1em;
+    color: var(--ink-soft);
+    background: var(--btn-bg);
+    border: 1px solid transparent;
+    padding: 5px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+  }
+  .chap-btn:hover {
+    color: var(--ink);
+    border-color: var(--panel-border);
+    background: var(--btn-hover);
+  }
+  .chap-btn.active {
+    background: var(--vermilion);
+    color: #fbf2e2;
+    font-weight: 600;
+    box-shadow: 0 3px 10px rgba(158, 46, 34, 0.26);
+  }
+
+  .timebar {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+  }
+  #playBtn {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 4px;
+    border: 1px solid var(--panel-border);
+    background: var(--btn-bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 11.5px;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s;
+  }
+  #playBtn:hover {
+    background: var(--btn-hover);
+    border-color: var(--gold);
+  }
+  #playBtn.playing {
+    background: rgba(196, 154, 69, 0.22);
+    border-color: var(--gold);
+  }
+
+  .tl-wrap {
+    flex: 1;
+    position: relative;
+    padding-top: 2px;
+  }
+  #tl {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+    background: linear-gradient(90deg,
+      #172238 0%,
+      #2a304d 15%,
+      #df9e72 24%,
+      #edd6ac 35%,
+      #f2e5c8 50%,
+      #ebd09e 65%,
+      #da8952 76%,
+      #594252 84%,
+      #192338 92%,
+      #172238 100%);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+  }
+  #tl::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
+    transform: rotate(45deg);
+    background: var(--vermilion);
+    border: 2px solid #fbf2e1;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    cursor: grab;
+  }
+  #tl::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    background: var(--vermilion);
+    border: 2px solid #fbf2e1;
+    cursor: grab;
+  }
+  .ticks {
+    position: relative;
+    height: 15px;
+    margin-top: 5px;
+  }
+  .ticks span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    transition: color 0.25s, font-weight 0.25s;
+  }
+  .ticks span.now {
+    color: var(--vermilion-hi);
+    font-weight: 700;
+  }
+  body[data-theme="night"] .ticks span.now {
+    color: var(--gold-hi);
+  }
+
+  .clock-box {
+    flex: none;
+    min-width: 72px;
+    text-align: right;
+    line-height: 1.15;
+  }
+  .clock-box b {
+    display: block;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+  }
+  .clock-box span {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    letter-spacing: 0.06em;
+  }
+
+  /* 轻提示条（稳居底部控制坞上方 14px，彻底杜绝重叠） */
+  #hintBar {
+    position: fixed;
+    left: 50%;
+    bottom: 148px;
+    transform: translateX(-50%);
+    z-index: 15;
+    font-size: 11.5px;
+    letter-spacing: 0.14em;
+    color: var(--ink-soft);
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    padding: 6px 16px;
+    border-radius: 999px;
+    backdrop-filter: blur(8px);
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 0.65s ease;
+  }
+
+  /* ───── 画眼考据签 (Hotspot 2D Overlay Pins & Book Card) ───── */
+  #pins {
+    position: fixed;
+    inset: 0;
+    z-index: 12;
+    pointer-events: none;
+  }
+  body.intro-open #pins {
+    opacity: 0;
+  }
+  .pin {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: opacity 0.25s ease;
+  }
+  .pin-diamond {
+    width: 13px;
+    height: 13px;
+    background: var(--vermilion);
+    border: 1.5px solid #fbf1de;
+    transform: rotate(45deg);
+    box-shadow: 0 2px 10px rgba(30, 18, 8, 0.45), 0 0 0 3px rgba(196, 154, 69, 0.26);
+    transition: transform 0.22s ease, background 0.22s ease;
+  }
+  .pin:hover .pin-diamond,
+  .pin.active .pin-diamond {
+    transform: rotate(45deg) scale(1.3);
+    background: var(--gold);
+  }
+  .pin-tag {
+    font-size: 11.5px;
+    letter-spacing: 0.12em;
+    padding: 3px 9px;
+    border-radius: 3px;
+    background: rgba(24, 18, 13, 0.82);
+    color: #f5ead4;
+    border: 1px solid rgba(212, 175, 102, 0.42);
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    opacity: 0.88;
+    transition: opacity 0.2s, transform 0.2s, background 0.2s;
+  }
+  .pin:hover .pin-tag,
+  .pin.active .pin-tag {
+    opacity: 1;
+    background: var(--vermilion);
+    border-color: rgba(255, 238, 210, 0.65);
+    transform: translateY(-1px);
+  }
+
+  /* 古籍批注卡 */
+  #card {
+    position: fixed;
+    right: 26px;
+    top: 50%;
+    transform: translateY(-46%) scale(0.98);
+    z-index: 28;
+    width: min(348px, 88vw);
+    opacity: 0;
+    pointer-events: none;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 20px 22px 18px;
+    backdrop-filter: blur(16px);
+    box-shadow: var(--panel-shadow), inset 0 0 0 3px rgba(180, 148, 92, 0.10);
+    transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #card.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(-50%) scale(1);
+  }
+  #card .card-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 26px;
+    height: 26px;
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 19px;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  #card .card-close:hover {
+    color: var(--ink);
+    background: var(--btn-hover);
+  }
+  #card .card-src {
+    display: inline-block;
+    font-size: 10.5px;
+    letter-spacing: 0.2em;
+    color: #fbf2e3;
+    background: var(--vermilion);
+    padding: 2px 8px;
+    border-radius: 2px;
+    margin-bottom: 10px;
+  }
+  #card h2 {
+    margin: 0 0 10px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+  }
+  #card .card-rule {
+    height: 1px;
+    margin: 0 0 12px;
+    background: linear-gradient(to right, var(--gold), transparent);
+  }
+  #card p {
+    margin: 0;
+    font-size: 13.8px;
+    line-height: 1.95;
+    letter-spacing: 0.03em;
+    color: var(--ink-soft);
+  }
+  #card .card-nav {
+    margin-top: 15px;
+    padding-top: 11px;
+    border-top: 1px solid var(--panel-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  #card .card-nav button {
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    background: none;
+    border: none;
+    color: var(--ink);
+    cursor: pointer;
+    padding: 3px 6px;
+    border-radius: 3px;
+  }
+  #card .card-nav button:hover {
+    background: var(--btn-hover);
+    color: var(--vermilion-hi);
+  }
+
+  /* 章节切换横幅 */
+  #toast {
+    position: fixed;
+    left: 50%;
+    top: 84px;
+    transform: translateX(-50%) translateY(-6px);
+    z-index: 25;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    font-size: 13.5px;
+    letter-spacing: 0.28em;
+    color: #fbf2e1;
+    background: rgba(24, 18, 13, 0.80);
+    border: 1px solid rgba(208, 168, 92, 0.45);
+    padding: 8px 22px;
+    border-radius: 4px;
+    backdrop-filter: blur(8px);
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ───── 禅境纯享模式 (Zero-UI Zen Mode) ───── */
+  body.zen-mode #hud,
+  body.zen-mode #dock,
+  body.zen-mode #pins,
+  body.zen-mode #hintBar,
+  body.zen-mode #card {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  #zenExit {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 38;
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    color: #f3e7ce;
+    background: rgba(20, 16, 12, 0.56);
+    border: 1px solid rgba(212, 178, 112, 0.4);
+    padding: 8px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease, background 0.2s;
+  }
+  body.zen-mode #zenExit {
+    opacity: 0.82;
+    pointer-events: auto;
+  }
+  #zenExit:hover { background: var(--vermilion); opacity: 1; }
+
+  /* ───── 宋画取景暗房 (Song Painting Framing Studio) ───── */
+  #studioOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 34;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.45s ease, visibility 0.45s;
+  }
+  body.studio-open #studioOverlay {
+    opacity: 1;
+    visibility: visible;
+  }
+  body.studio-open #hud,
+  body.studio-open #dock,
+  body.studio-open #pins,
+  body.studio-open #hintBar,
+  body.studio-open #card,
+  body.studio-open #storyDrawer,
+  body.studio-open #curateDrawer,
+  body.zen-mode #storyDrawer,
+  body.zen-mode #curateDrawer,
+  body.intro-open #storyDrawer,
+  body.intro-open #curateDrawer,
+  body.exhibit-mode #hud,
+  body.exhibit-mode #dock,
+  body.exhibit-mode #pins,
+  body.exhibit-mode #hintBar,
+  body.exhibit-mode #card,
+  body.exhibit-mode #storyDrawer,
+  body.exhibit-mode #curateDrawer {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* ───── 美术馆极简右上角「一印一卷」控制条 + 宣纸折页卷匣 ───── */
+  .mini-bar {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 999px;
+    backdrop-filter: blur(14px);
+    box-shadow: var(--panel-shadow);
+    transition: background 0.5s, border-color 0.5s;
+  }
+  .mini-bar .tool-btn {
+    border-radius: 999px;
+    padding: 5px 13px;
+    letter-spacing: 0.14em;
+  }
+  #folioBtn {
+    background: var(--ink);
+    color: var(--silk);
+    font-weight: 600;
+  }
+  body[data-theme="night"] #folioBtn { background: var(--gold); color: #1a140e; }
+  #folioBtn.active { background: var(--vermilion); color: #fbf2e1; }
+
+  #curateDrawer {
+    position: fixed;
+    top: 72px;
+    right: 22px;
+    z-index: 27;
+    width: 312px;
+    padding: 15px 16px 14px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    backdrop-filter: blur(16px);
+    box-shadow: var(--panel-shadow);
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+    transition: opacity 0.28s ease, transform 0.28s ease, background 0.45s, border-color 0.45s;
+  }
+  #curateDrawer.open {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .cur-sec {
+    margin-bottom: 12px;
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .cur-sec:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+  .cur-label {
+    font-size: 10.5px;
+    letter-spacing: 0.24em;
+    color: var(--ink-muted);
+    margin-bottom: 7px;
+  }
+  .cur-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .cur-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  #curateDrawer .tool-btn {
+    width: 100%;
+    text-align: center;
+    padding: 6px 4px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+  }
+  #curateDrawer .tool-btn.active {
+    border-color: transparent;
+  }
+
+  /* ───── 美术馆「展厅大片」自动巡展层 (Gallery Exhibition Overlay) ───── */
+  #exhibitOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 32;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.6s ease, visibility 0.6s;
+  }
+  body.exhibit-mode #exhibitOverlay {
+    opacity: 1;
+    visibility: visible;
+  }
+  #exhibitCaption {
+    position: absolute;
+    right: 42px;
+    top: 50%;
+    transform: translateY(-50%);
+    writing-mode: vertical-rl;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 14px;
+    border-radius: 6px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(10px);
+    box-shadow: var(--panel-shadow);
+    color: var(--ink);
+    transition: opacity 0.55s ease, background 0.5s, color 0.5s;
+  }
+  #exCapLine {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.34em;
+    line-height: 1.6;
+  }
+  #exCapTitle {
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    color: var(--ink-muted);
+  }
+  #exCapSeal {
+    writing-mode: horizontal-tb;
+    width: 24px;
+    height: 24px;
+    background: var(--vermilion);
+    color: #fbf2e1;
+    display: grid;
+    place-items: center;
+    font-size: 11.5px;
+    font-weight: 700;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px rgba(255, 236, 206, 0.35);
+  }
+  #exhibitBar {
+    position: absolute;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(18, 14, 11, 0.56);
+    border: 1px solid rgba(212, 178, 112, 0.36);
+    backdrop-filter: blur(10px);
+    opacity: 0.72;
+    transition: opacity 0.25s;
+  }
+  #exhibitBar:hover { opacity: 1; }
+  #exhibitBar button {
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: #f3e7ce;
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 4px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.18s;
+  }
+  #exhibitBar button:hover { background: rgba(255, 240, 210, 0.14); }
+  #exRecBtn.recording {
+    background: #b52b22;
+    color: #fff8ee;
+    border-color: rgba(255, 220, 200, 0.45);
+  }
+
+  /* 暗房自定义题诗与私印输入框 */
+  .studio-inputs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .studio-input {
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    background: var(--btn-hover);
+    border: 1px solid var(--panel-border);
+    border-radius: 999px;
+    padding: 4px 11px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .studio-input:focus { border-color: var(--vermilion); }
+  #customPoemInput { width: 158px; }
+  #customSealInput { width: 58px; text-align: center; }
+
+  /* ───── 四代「画中戏」微剧情直达笺 (Story Drawer) ───── */
+  #storyDrawer {
+    position: fixed;
+    top: 72px;
+    right: 22px;
+    z-index: 26;
+    width: 318px;
+    max-height: calc(100vh - 205px);
+    overflow-y: auto;
+    padding: 14px 14px 12px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    backdrop-filter: blur(14px);
+    box-shadow: var(--panel-shadow);
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+    transition: opacity 0.28s ease, transform 0.28s ease, background 0.45s, border-color 0.45s;
+  }
+  #storyDrawer.open {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .story-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .story-head-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: var(--ink);
+  }
+  .story-head-sub {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--ink-muted);
+  }
+  .story-item {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 7px 9px;
+    margin-bottom: 4px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    color: var(--ink);
+    transition: background 0.18s, border-color 0.18s;
+  }
+  .story-item:last-child { margin-bottom: 0; }
+  .story-item:hover {
+    background: var(--btn-hover);
+    border-color: var(--panel-border);
+  }
+  .story-item.active {
+    background: rgba(158, 46, 34, 0.12);
+    border-color: rgba(158, 46, 34, 0.42);
+  }
+  .story-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .story-era {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 1px 6px;
+    border-radius: 2px;
+    background: var(--vermilion);
+    color: #fbf2e1;
+    flex: none;
+  }
+  .story-name {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+  .story-sub {
+    font-size: 11px;
+    line-height: 1.48;
+    color: var(--ink-soft);
+    letter-spacing: 0.04em;
+  }
+
+  /* 装裱留白遮罩（团扇圆框 / 长卷横幅 / 立轴） */
+  #studioMat {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: all 0.45s ease;
+  }
+  #studioOverlay[data-frame="fan"] #studioMat {
+    background: radial-gradient(circle 39vh at 50% 47%,
+      transparent 0%,
+      transparent 98.5%,
+      rgba(176, 144, 86, 0.92) 98.8%,
+      rgba(176, 144, 86, 0.92) 99.7%,
+      #ece1c9 100%);
+  }
+  body[data-theme="night"] #studioOverlay[data-frame="fan"] #studioMat {
+    background: radial-gradient(circle 39vh at 50% 47%,
+      transparent 0%,
+      transparent 98.5%,
+      rgba(196, 154, 69, 0.85) 98.8%,
+      rgba(196, 154, 69, 0.85) 99.7%,
+      #16120f 100%);
+  }
+  #studioOverlay[data-frame="scroll"] #studioMat {
+    box-shadow: inset 0 11vh 0 0 #ece1c9, inset 0 -13vh 0 0 #ece1c9, inset 4vw 0 0 0 #ece1c9, inset -4vw 0 0 0 #ece1c9;
+  }
+  body[data-theme="night"] #studioOverlay[data-frame="scroll"] #studioMat {
+    box-shadow: inset 0 11vh 0 0 #16120f, inset 0 -13vh 0 0 #16120f, inset 4vw 0 0 0 #16120f, inset -4vw 0 0 0 #16120f;
+  }
+  #studioOverlay[data-frame="vertical"] #studioMat {
+    box-shadow: inset 30vw 0 0 0 #ece1c9, inset -30vw 0 0 0 #ece1c9, inset 0 5vh 0 0 #ece1c9, inset 0 -11vh 0 0 #ece1c9;
+  }
+  body[data-theme="night"] #studioOverlay[data-frame="vertical"] #studioMat {
+    box-shadow: inset 30vw 0 0 0 #16120f, inset -30vw 0 0 0 #16120f, inset 0 5vh 0 0 #16120f, inset 0 -11vh 0 0 #16120f;
+  }
+
+  /* 竖排宋词题跋与朱砂闲章 */
+  #studioPoem {
+    position: absolute;
+    right: 8vw;
+    top: 16vh;
+    writing-mode: vertical-rl;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    color: var(--ink);
+    pointer-events: none;
+  }
+  #studioPoem .poem-line {
+    font-size: 20px;
+    letter-spacing: 0.34em;
+    line-height: 1.7;
+    font-weight: 600;
+  }
+  #studioPoem .poem-meta {
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    color: var(--ink-muted);
+  }
+  #studioPoem .poem-seal {
+    writing-mode: horizontal-tb;
+    width: 26px;
+    height: 26px;
+    background: var(--vermilion);
+    color: #fbf2e1;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px rgba(255, 236, 206, 0.35);
+  }
+
+  /* 暗房底部极简操作条 */
+  #studioBar {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 5px;
+    padding: 7px 13px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 999px;
+    backdrop-filter: blur(12px);
+    box-shadow: var(--panel-shadow);
+  }
+  #studioBar .s-btn {
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.10em;
+    white-space: nowrap;
+    flex: none;
+    color: var(--ink-soft);
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  #studioBar .s-btn:hover { background: var(--btn-hover); color: var(--ink); }
+  #studioBar .s-btn.active { background: var(--vermilion); color: #fbf2e1; }
+  #studioBar .s-save {
+    background: var(--ink);
+    color: var(--silk);
+    font-weight: 600;
+  }
+  body[data-theme="night"] #studioBar .s-save { background: var(--gold); color: #1b140d; }
+
+  /* 载入遮罩 */
+  #loading {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: radial-gradient(ellipse at 50% 45%, #efe3ca 0%, #dfd0b2 100%);
+    color: #4a3b28;
+    transition: opacity 0.55s ease, visibility 0.55s;
+  }
+  #loading.off {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  #loading .load-seal {
+    width: 44px;
+    height: 44px;
+    background: var(--vermilion);
+    color: #fbf2e3;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    font-weight: 700;
+    border-radius: 3px;
+    box-shadow: 0 6px 20px rgba(158, 46, 34, 0.28);
+  }
+  #loading .load-txt {
+    font-size: 13.5px;
+    letter-spacing: 0.34em;
+  }
+
+  #c { touch-action: none; }
+
+  @media (max-width: 760px) {
+    #hud { top: 10px; left: 10px; right: 10px; flex-direction: column; align-items: stretch; gap: 8px; }
+    .brand-card { padding: 7px 12px 7px 9px; gap: 9px; }
+    .brand-seal { width: 28px; height: 32px; font-size: 11px; }
+    .brand-title { font-size: 15px; letter-spacing: 0.12em; }
+    .brand-sub { font-size: 10.5px; margin-top: 2px; }
+    .mini-bar { justify-content: space-between; width: 100%; padding: 5px 6px; }
+    .mini-bar .tool-btn { padding: 5px 10px; font-size: 11.5px; letter-spacing: 0.08em; }
+    #curateDrawer, #storyDrawer {
+      top: 112px; right: 10px; left: 10px; width: auto;
+      max-height: calc(100vh - 245px);
+    }
+    #dock {
+      bottom: 10px; left: 10px; right: 10px; width: auto; transform: none;
+      padding: 9px 12px 8px;
+    }
+    body.intro-open #dock { transform: translateY(16px); }
+    .chap-label { display: none; }
+    .chap-list { width: 100%; justify-content: flex-start; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+    .chap-list::-webkit-scrollbar { display: none; }
+    .chap-btn { flex: none; padding: 4px 6px; font-size: 10.5px; letter-spacing: 0.02em; }
+    .clock-box { min-width: 54px; }
+    .clock-box b { font-size: 13.5px; }
+    #hintBar { display: none; }
+    #card { right: 10px; left: 10px; width: auto; top: auto; bottom: 132px; transform: none; }
+    #card.show { transform: none; }
+    #studioBar { max-width: 94vw; overflow-x: auto; bottom: 12px; }
+    #exhibitCaption { right: 14px; padding: 14px 10px; }
+    #exCapLine { font-size: 16px; }
+  }
+</style>
+</head>
+<body class="intro-open">
+<canvas id="c"></canvas>
+<div id="frameBorder"></div>
+<div id="pins"></div>
+
+<!-- 展卷序幕 -->
+<section id="intro">
+  <div class="intro-box">
+    <div class="intro-kicker">
+      <span class="seal">千年</span>
+      <span>1104 — 2026 · 一条会动的时间长河</span>
+    </div>
+    <div class="intro-title-row">
+      <span class="seal-tall">千年梦华</span>
+      <h1>清明上河图</h1>
+    </div>
+    <p class="intro-lead">从北宋虹桥出发，顺一条汴河走过千年中国。</p>
+    <p class="intro-desc">
+      同一条 420 米连贯微缩长卷：自北宋宣和无柱木拱虹桥与孙羊正店彩楼欢门，穿东水门入民国骑楼钟楼与钢桁架桥，经八十年代百货大楼与二八自行车潮，直抵当代滨水天际线与斜拉云桥。
+    </p>
+    <div class="intro-actions">
+      <button class="btn-primary" id="enterBtn">展卷入画</button>
+      <button class="btn-ghost" id="heroJumpBtn">开启千年巡游 →</button>
+    </div>
+    <div class="intro-foot">左键环绕端详 · 右键或方向键沿河穿越四代 · 滚轮推拉景别 · 十二时辰昼夜灯火</div>
+  </div>
+</section>
+
+<!-- 顶部极简美术馆题跋与「一印一卷」控制栏 -->
+<header id="hud">
+  <div class="brand-card">
+    <div class="brand-seal">千年<br>长卷</div>
+    <div>
+      <div class="brand-title">清明上河图 · 千年汴河</div>
+      <div class="brand-sub">
+        <span id="chapterBadge">壹 · 北宋宣和</span>
+        <span class="dot"></span>
+        <span id="shichenBadge">巳初 · 春昼晴明</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="mini-bar">
+    <button class="tool-btn" id="sndBtn" title="开启四代时空动态声景交响与点水古琴清音">♪ 清音</button>
+    <button class="tool-btn" id="lensBtn" title="开启「千年时空之镜」：滑动鼠标以湿墨圆镜透视 920 年前后平行时空">时空镜</button>
+    <button class="tool-btn" id="exhibitBtn" title="进入美术馆自动策展六幕巡展，支持录制短片">展厅</button>
+    <button class="tool-btn" id="folioBtn" title="展开宣纸卷匣：切换画派、笔触、天气、视角与微剧情">卷匣 ☰</button>
+  </div>
+</header>
+
+<!-- 美术馆宣纸折页卷匣（收拢全部精细控制，平时保持画面 95% 纯净留白） -->
+<aside id="curateDrawer" aria-label="宣纸雅集卷匣">
+  <div id="topTools">
+    <div class="cur-sec">
+      <div class="cur-label">一 · 观画机位</div>
+      <div class="cur-grid" style="margin-bottom:6px">
+        <button class="tool-btn active" data-view="scroll" title="24° 长焦界画俯瞰">长卷</button>
+        <button class="tool-btn" data-view="boat" title="坐入乌篷船头，顺汴河穿越四座大桥">行舟</button>
+        <button class="tool-btn" data-view="pavilion" title="坐入临水茶坊檐下，平视虹桥听雨">听雨</button>
+        <button class="tool-btn" data-view="cruise" title="自动徐徐展卷巡游千年">巡游</button>
+      </div>
+      <button class="tool-btn" id="scrollStoryBtn" title="开启后拨动鼠标滚轮即可沿千年时空轨道丝滑穿梭四代与晨昏">滚轮叙事穿行千年 · 关</button>
+    </div>
+    <div class="cur-sec">
+      <div class="cur-label">二 · 东方画派与笔触</div>
+      <div class="cur-grid" style="margin-bottom:6px">
+        <button class="tool-btn active" data-style="silk">绢本</button>
+        <button class="tool-btn" data-style="qinglv">青绿</button>
+        <button class="tool-btn" data-style="ink">水墨</button>
+        <button class="tool-btn" data-style="gold">描金</button>
+      </div>
+      <div class="cur-grid-2">
+        <button class="tool-btn active" id="paintBtn" title="Kuwahara 真实手绘笔触 + 宣纸湿边颜料沉淀">手绘笔触</button>
+        <button class="tool-btn active" id="dofBtn" title="电影移轴微缩景深">移轴景深</button>
+      </div>
+      <button id="styleBtn" style="display:none">绢本</button>
+    </div>
+    <div class="cur-sec">
+      <div class="cur-label">三 · 天时气韵</div>
+      <div class="cur-grid">
+        <button class="tool-btn active" data-w="clear">春晴</button>
+        <button class="tool-btn" data-w="mist">晓雾</button>
+        <button class="tool-btn" data-w="rain">烟雨</button>
+        <button class="tool-btn" data-w="snow">飞雪</button>
+      </div>
+    </div>
+    <div class="cur-sec">
+      <div class="cur-label">四 · 艺境雅集</div>
+      <div class="cur-grid-2">
+        <button class="tool-btn" id="storyBtn" title="近景直达四代八景「画中戏」微剧情">画中戏 · 八景</button>
+        <button class="tool-btn" id="studioBtn" title="团扇/长卷/立轴取景并落个人私印保存">拍画 · 签印</button>
+        <button class="tool-btn" id="zenBtn" title="隐去全部界面，禅意纯享（快捷键 H）">禅境纯享</button>
+        <button class="tool-btn" id="introBtn" title="回到展卷序幕">重回序幕</button>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<div id="hintBar">点水面放荷花河灯奏古琴 · 点夜空放飞孔明灯 · 点树冠震落飞花寒雪 · 点「展厅」享美术馆自动巡展</div>
+<button id="zenExit">退出禅境 (H)</button>
+
+<!-- 美术馆「展厅大片」自动策展与录制层 -->
+<section id="exhibitOverlay" aria-label="展厅自动巡展">
+  <div id="exhibitCaption">
+    <div id="exCapLine">一川烟草，满城风絮</div>
+    <div id="exCapTitle">序 · 宣和晓雾</div>
+    <div id="exCapSeal">宋</div>
+  </div>
+  <div id="exhibitBar">
+    <button id="exNextBtn">下一幕 →</button>
+    <button id="exRecBtn">● 录制短片</button>
+    <button id="exExitBtn">退出展厅 (Esc)</button>
+  </div>
+</section>
+
+<!-- 四代八景「画中戏」微剧情直达面板 -->
+<aside id="storyDrawer" aria-label="画中戏微剧情">
+  <div class="story-head">
+    <span class="story-head-title">画中戏 · 四代微剧情</span>
+    <span class="story-head-sub">点击近景观赏</span>
+  </div>
+  <div id="storyList"></div>
+</aside>
+
+<!-- 宋画取景暗房 -->
+<section id="studioOverlay" data-frame="fan">
+  <div id="studioMat"></div>
+  <div id="studioPoem">
+    <div class="poem-line" id="poemText">一川烟草，满城风絮</div>
+    <div class="poem-meta" id="poemMeta">清明上河 · 宣和遗韵</div>
+    <div class="poem-seal" id="poemSeal">汴</div>
+  </div>
+  <div id="studioBar">
+    <button class="s-btn active" data-frame="fan">团扇</button>
+    <button class="s-btn" data-frame="scroll">长卷</button>
+    <button class="s-btn" data-frame="vertical">立轴</button>
+    <span class="tool-sep"></span>
+    <button class="s-btn active" data-style="silk">绢本</button>
+    <button class="s-btn" data-style="qinglv">青绿</button>
+    <button class="s-btn" data-style="ink">水墨</button>
+    <button class="s-btn" data-style="gold">描金</button>
+    <span class="tool-sep"></span>
+    <div class="studio-inputs">
+      <input id="customPoemInput" class="studio-input" type="text" maxlength="18" placeholder="自定义题诗（留空自动）" aria-label="自定义题诗">
+      <input id="customSealInput" class="studio-input" type="text" maxlength="2" value="汴" placeholder="私印" aria-label="专属私印">
+    </div>
+    <button class="s-btn s-save" id="saveArtBtn">保存版画</button>
+    <button class="s-btn" id="exitStudioBtn">返回</button>
+  </div>
+</section>
+
+<!-- 底部千年四代长卷导览 + 十二时辰 -->
+<footer id="dock">
+  <div class="chapters">
+    <span class="chap-label">千年四代</span>
+    <div class="chap-list" id="chapList">
+      <button class="chap-btn" data-chap="all">全卷总览</button>
+      <button class="chap-btn active" data-chap="song">壹 · 北宋虹桥</button>
+      <button class="chap-btn" data-chap="rep">贰 · 清末民国</button>
+      <button class="chap-btn" data-chap="80s">叁 · 八十年代</button>
+      <button class="chap-btn" data-chap="mod">肆 · 当代滨水</button>
+    </div>
+  </div>
+  <div class="timebar">
+    <button id="playBtn" title="自动流转十二时辰昼夜">▶ 流转</button>
+    <div class="tl-wrap">
+      <input id="tl" type="range" min="0" max="1000" value="375" aria-label="十二时辰">
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <div class="clock-box">
+      <b id="shichen">巳初</b>
+      <span id="clock">09:00</span>
+    </div>
+  </div>
+</footer>
+
+<!-- 古籍考据卡 -->
+<aside id="card">
+  <button class="card-close" id="cardX" aria-label="关闭">×</button>
+  <div class="card-src" id="cardSrc">《东京梦华录》</div>
+  <h2 id="cardT">虹桥 · 无柱飞虹</h2>
+  <div class="card-rule"></div>
+  <p id="cardB"></p>
+  <div class="card-nav">
+    <button id="prevSpot">← 上一画眼</button>
+    <span id="spotIdx">1 / 8</span>
+    <button id="nextSpot">下一画眼 →</button>
+  </div>
+</aside>
+
+<div id="toast"></div>
+<div id="loading">
+  <div class="load-seal">汴</div>
+  <div class="load-txt">正在铺展宣和汴京长卷…</div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="scene.js"></script>
+</body>
+</html>
