@@ -34,6 +34,12 @@ import {
   buildModernTower, buildWaterfrontPavilion, buildCableStayedBridge, buildModernCar,
   buildSteamFerry, buildModernCruiseBoat,
 } from './eras.js';
+import {
+  buildArtDecoCinema, buildShikumenHouse, buildColonialVilla,
+  build80sCinema, build80sRedBrickPost, build80sSawtoothFactory,
+  buildTwistedSkyEyeTower, buildDiagridCrystalTower, buildCantileverTechTower,
+  buildWaveArtMuseum, buildTimberBookPavilion,
+} from './architectures.js';
 import { buildMicroStories } from './stories.js';
 import { createSoundscapeEngine } from './audio.js';
 import { createExhibitionDirector } from './exhibition.js';
@@ -407,39 +413,43 @@ scene.add(caravanGroup);
 
 /* ============================================================================
  *  贰 · 清末民国（x = -90 .. +10，钢桁架桥在 x = -40）
+ *  五大风貌交错：Art Deco 戏院 / 红砖骑楼 / 外滩钟楼 / 石库门马头墙 / 欧式孟莎坡顶洋行
  * ============================================================================ */
 const steelBridge = buildSteelTrussBridge(GROUND_Y);
 steelBridge.position.x = -40;
 scene.add(steelBridge);
 
-const repNorth = [
-  { x: -76, w: 10.6, d: 6.8, floors: 3, brick: 'red',  name: '大光明大戏院', vSign: '影戏院' },
-  { x: -62, w: 10.4, d: 6.8, floors: 3, brick: 'red',  name: '永安绸缎庄', vSign: '绸缎庄' },
-  { x: -24, w: 10.2, d: 6.8, floors: 3, brick: 'grey', name: '同仁堂老药铺', vSign: '同仁堂' },
-  { x: -11, w: 9.8,  d: 6.6, floors: 2, brick: 'red',  name: '老正兴菜馆', vSign: '茶酒楼' },
+const repNorthBuilds = [
+  { x: -76, mesh: buildArtDecoCinema({ w: 11.2, d: 7.2, name: '大光明大戏院', vSign: '影戏院' }) },
+  { x: -62, mesh: buildRepublicArcade({ w: 10.4, d: 6.8, floors: 3, brick: 'red', name: '永安绸缎庄', vSign: '绸缎庄' }) },
+  { x: -24, mesh: buildShikumenHouse({ w: 10.4, d: 6.8, floors: 2, name: '同仁堂老药铺', vSign: '同仁堂' }) },
+  { x: -11, mesh: buildColonialVilla({ w: 10.0, d: 6.6, color: '#e6d3a6', name: '老正兴菜馆' }) },
 ];
-for (const r of repNorth) {
-  const b = buildRepublicArcade(r); b.position.set(r.x, GROUND_Y, -22.5); scene.add(b);
-}
+for (const r of repNorthBuilds) { r.mesh.position.set(r.x, GROUND_Y, -22.5); scene.add(r.mesh); }
 const clockBank = buildClockTowerBank();
 clockBank.position.set(-43.5, GROUND_Y, -23.2);
 scene.add(clockBank);
 
-const repSouth = [
-  { x: -75, w: 10.2, d: 6.6, floors: 3, brick: 'grey', name: '荣宝斋画店' },
-  { x: -60, w: 10.0, d: 6.6, floors: 2, brick: 'red',  name: '申报馆' },
-  { x: -26, w: 10.6, d: 6.8, floors: 3, brick: 'red',  name: '中华书局' },
-  { x: -11, w: 9.6,  d: 6.6, floors: 3, brick: 'grey', name: '德和洋行' },
+const repSouthBuilds = [
+  { x: -75, mesh: buildShikumenHouse({ w: 10.2, d: 6.6, floors: 2, name: '荣宝斋画店' }) },
+  { x: -60, mesh: buildColonialVilla({ w: 10.2, d: 6.6, color: '#dfcfa6', name: '申报馆' }) },
+  { x: -26, mesh: buildRepublicArcade({ w: 10.6, d: 6.8, floors: 3, brick: 'red', name: '中华书局' }) },
+  { x: -11, mesh: buildColonialVilla({ w: 9.8,  d: 6.6, color: '#e8d8b4', name: '德和洋行' }) },
 ];
-for (const r of repSouth) {
-  const b = buildRepublicArcade(r); b.position.set(r.x, GROUND_Y, 22.5); b.rotation.y = Math.PI; scene.add(b);
-}
-// 民国后排里弄洋房 + 复古球形路灯 + 行道树
+for (const r of repSouthBuilds) { r.mesh.position.set(r.x, GROUND_Y, 22.5); r.mesh.rotation.y = Math.PI; scene.add(r.mesh); }
+
+// 民国后排：石库门马头墙里弄、欧式孟莎洋房与红砖骑楼错落呼应
 for (const side of [-1, 1]) {
+  let idx = 0;
   for (let x = -78; x <= -8; x += 15) {
     if (side === -1 && Math.abs(x + 43.5) < 10) continue;
-    const bh = buildRepublicArcade({ w: 11, d: 6.5, floors: 3, brick: x % 2 === 0 ? 'red' : 'grey', warmth: 0.65 });
+    const bh = idx % 3 === 0
+      ? buildShikumenHouse({ w: 10.8, d: 6.5, floors: 2, warmth: 0.68 })
+      : idx % 3 === 1
+      ? buildColonialVilla({ w: 10.6, d: 6.6, color: '#dfd0aa', warmth: 0.65 })
+      : buildRepublicArcade({ w: 11, d: 6.5, floors: 3, brick: 'red', warmth: 0.65 });
     bh.position.set(x, GROUND_Y, side * 34.5); bh.rotation.y = side > 0 ? Math.PI : 0; scene.add(bh);
+    idx++;
   }
   for (let x = -82; x <= 6; x += 14) {
     if (Math.abs(x + 40) < 6) continue;
@@ -474,36 +484,41 @@ for (const [cx, cz, dir, col] of [[-54, -15.4, 1, '#263847'], [-24, 15.4, -1, '#
 
 /* ============================================================================
  *  叁 · 八十年代（x = +12 .. +108，人民大桥在 x = +60）
+ *  四大风貌交错：弧壳红星大礼堂 / 水刷石百货大楼 / 红砖红瓦邮电局 / 锯齿天窗红砖厂房烟囱
  * ============================================================================ */
 const bridge80 = build80sConcreteBridge(GROUND_Y);
 bridge80.position.x = 60;
 scene.add(bridge80);
 
-const b80North = [
-  { x: 22, w: 12.2, d: 7.2, floors: 3, name: '新华书店', signBg: '#9e2b22' },
-  { x: 37, w: 12.5, d: 7.4, floors: 3, name: '红星电影院', signBg: '#9e2b22', rooftopSign: true },
-  { x: 58, w: 16.5, d: 8.6, floors: 5, name: '人民百货大楼', signBg: '#a62820', rooftopSign: true, warmth: 1.25 },
-  { x: 78, w: 12.2, d: 7.4, floors: 4, name: '邮电局', signBg: '#1c633c' },
-  { x: 95, w: 13.0, d: 7.6, floors: 4, balconies: true, name: '红旗职工楼', signBg: '#2e587a' },
+const b80NorthBuilds = [
+  { x: 22, mesh: build80sBuilding({ w: 12.2, d: 7.2, floors: 3, name: '新华书店', signBg: '#9e2b22' }) },
+  { x: 37, mesh: build80sCinema({ w: 13.0, d: 7.8, name: '红星电影院' }) },
+  { x: 58, mesh: build80sBuilding({ w: 16.5, d: 8.6, floors: 5, name: '人民百货大楼', signBg: '#a62820', rooftopSign: true, warmth: 1.25 }) },
+  { x: 78, mesh: build80sRedBrickPost({ w: 12.2, d: 7.4, floors: 3, name: '邮电局', signBg: '#1c633c' }) },
+  { x: 96, mesh: build80sSawtoothFactory({ w: 13.4, d: 7.6, name: '红旗纺织厂 · 时代新风', chimney: true }) },
 ];
-for (const b of b80North) {
-  const m = build80sBuilding(b); m.position.set(b.x, GROUND_Y, -23.0); scene.add(m);
-}
-const b80South = [
-  { x: 24, w: 12.0, d: 7.2, floors: 3, name: '国营副食店', signBg: '#9e2b22' },
-  { x: 40, w: 11.8, d: 7.2, floors: 4, balconies: true, name: '东风照相馆', signBg: '#2e587a' },
-  { x: 78, w: 12.5, d: 7.4, floors: 3, name: '人民饭店', signBg: '#9e2b22' },
-  { x: 94, w: 12.0, d: 7.2, floors: 4, balconies: true, name: '春风百货', signBg: '#1c633c' },
+for (const b of b80NorthBuilds) { b.mesh.position.set(b.x, GROUND_Y, -23.0); scene.add(b.mesh); }
+
+const b80SouthBuilds = [
+  { x: 24, mesh: build80sRedBrickPost({ w: 12.0, d: 7.2, floors: 2, name: '国营副食店', signBg: '#9e2b22' }) },
+  { x: 40, mesh: build80sBuilding({ w: 11.8, d: 7.2, floors: 4, balconies: true, name: '东风照相馆', signBg: '#2e587a' }) },
+  { x: 78, mesh: build80sRedBrickPost({ w: 12.4, d: 7.4, floors: 3, name: '人民饭店', signBg: '#9e2b22' }) },
+  { x: 94, mesh: build80sBuilding({ w: 12.0, d: 7.2, floors: 4, balconies: true, name: '春风职工楼', signBg: '#1c633c' }) },
 ];
-for (const b of b80South) {
-  const m = build80sBuilding(b); m.position.set(b.x, GROUND_Y, 23.0); m.rotation.y = Math.PI; scene.add(m);
-}
-// 80s 后排筒子楼 + 路灯 + 法国梧桐
+for (const b of b80SouthBuilds) { b.mesh.position.set(b.x, GROUND_Y, 23.0); b.mesh.rotation.y = Math.PI; scene.add(b.mesh); }
+
+// 80s 后排：锯齿厂房、红砖瓦楼与晾衣筒子楼错落交织 + 路灯 + 法国梧桐
 for (const side of [-1, 1]) {
+  let idx = 0;
   for (let x = 22; x <= 98; x += 18) {
     if (side === -1 && Math.abs(x - 58) < 12) continue;
-    const bh = build80sBuilding({ w: 13, d: 7.2, floors: 4, balconies: true, warmth: 0.65 });
+    const bh = idx % 3 === 0
+      ? build80sRedBrickPost({ w: 12.8, d: 7.2, floors: 3, warmth: 0.65 })
+      : idx % 3 === 1 && side === -1
+      ? build80sSawtoothFactory({ w: 13.5, d: 7.6, name: '前进机械厂', chimney: true })
+      : build80sBuilding({ w: 13, d: 7.2, floors: 4, balconies: true, warmth: 0.65 });
     bh.position.set(x, GROUND_Y, side * 36.0); bh.rotation.y = side > 0 ? Math.PI : 0; scene.add(bh);
+    idx++;
   }
   for (let x = 16; x <= 104; x += 16) {
     if (Math.abs(x - 60) < 7) continue;
@@ -534,37 +549,45 @@ for (const [bx, bz, dir, col] of [[32, -14.8, 1, '#c95c38'], [84, 14.8, -1, '#3d
 
 /* ============================================================================
  *  肆 · 当代滨水（x = +110 .. +208，白色斜拉云桥在 x = +158）
+ *  五大世界级雕塑地标：旋转天空之眼超塔 / 钻石斜交网格塔 / 悬挑空中连廊大厦 / 白色流线波浪美术馆 / 原木格栅书屋
  * ============================================================================ */
 const modernBridge = buildCableStayedBridge(GROUND_Y);
 modernBridge.position.x = 158;
 scene.add(modernBridge);
 
-// 北岸滨水玻璃商业盒子 + 标志天际线塔楼群
-for (const [px, name] of [[124, '滨水艺术馆'], [142, '地铁 · 虹桥站'], [176, '江畔书房'], [195, '星河咖啡']]) {
-  const pav = buildWaterfrontPavilion(name);
-  pav.position.set(px, GROUND_Y, -21.8);
-  scene.add(pav);
-}
-const northTowers = [
-  { x: 122, w: 12.5, d: 10.5, h: 28, tint: '#cde0ea', name: '天河金融中心' },
-  { x: 140, w: 13.0, d: 11.0, h: 42, tint: '#c8e4dc', shiftX: -1.0 },
-  { x: 158, w: 15.0, d: 12.0, h: 54, tint: '#bcd8e8', name: '汴河国际中心' },
-  { x: 178, w: 13.5, d: 11.0, h: 38, tint: '#d4dfe8', shiftX: 1.2 },
-  { x: 196, w: 12.0, d: 10.0, h: 30, tint: '#c5dde0' },
+// 北岸滨水低层：白色流线波浪美术馆 + 地铁玻璃站 + 隈研吾式原木格栅江畔书房与星河咖啡
+const northPavs = [
+  { x: 124, mesh: buildWaveArtMuseum('滨水艺术馆') },
+  { x: 142, mesh: buildWaterfrontPavilion('地铁 · 虹桥站') },
+  { x: 176, mesh: buildTimberBookPavilion('江畔书房') },
+  { x: 195, mesh: buildTimberBookPavilion('星河咖啡') },
 ];
-for (const t of northTowers) {
-  const tw = buildModernTower(t); tw.position.set(t.x, GROUND_Y, -35.8); scene.add(tw);
-}
+for (const p of northPavs) { p.mesh.position.set(p.x, GROUND_Y, -21.8); scene.add(p.mesh); }
 
-// 南岸滨水商业与现代办公楼
-for (const [px, name] of [[128, '潮流市集'], [178, '滨江美术馆'], [196, '轻食广场']]) {
-  const pav = buildWaterfrontPavilion(name);
-  pav.position.set(px, GROUND_Y, 22.0); pav.rotation.y = Math.PI; scene.add(pav);
-}
-for (const [tx, h] of [[126, 22], [176, 26], [196, 20]]) {
-  const tw = buildModernTower({ w: 12, d: 10, h, tint: '#c9dde6' });
-  tw.position.set(tx, GROUND_Y, 35.8); tw.rotation.y = Math.PI; scene.add(tw);
-}
+// 北岸天际线五座完全不同雕塑形态的地标塔楼！
+const northTowerBuilds = [
+  { x: 122, mesh: buildDiagridCrystalTower({ w: 12.6, d: 10.6, h: 31, tint: '#c8e0eb', slantDir: 1, name: '天河金融中心' }) },
+  { x: 140, mesh: buildCantileverTechTower({ w: 13.0, d: 10.8, h: 42, tint: '#c5e2da' }) },
+  { x: 158, mesh: buildTwistedSkyEyeTower({ w: 15.2, d: 12.4, h: 56, tint: '#bad8eb', name: '汴河国际中心' }) },
+  { x: 178, mesh: buildDiagridCrystalTower({ w: 13.2, d: 11.0, h: 39, tint: '#d0dfe8', slantDir: -1 }) },
+  { x: 196, mesh: buildModernTower({ w: 12.2, d: 10.2, h: 31, tint: '#c4dce0', shiftX: 0.9 }) },
+];
+for (const t of northTowerBuilds) { t.mesh.position.set(t.x, GROUND_Y, -35.8); scene.add(t.mesh); }
+
+// 南岸滨水商业与雕塑办公楼
+const southPavs = [
+  { x: 128, mesh: buildTimberBookPavilion('潮流市集') },
+  { x: 178, mesh: buildWaveArtMuseum('滨江美术馆') },
+  { x: 196, mesh: buildWaterfrontPavilion('轻食广场') },
+];
+for (const p of southPavs) { p.mesh.position.set(p.x, GROUND_Y, 22.0); p.mesh.rotation.y = Math.PI; scene.add(p.mesh); }
+
+const southTowerBuilds = [
+  { x: 126, mesh: buildCantileverTechTower({ w: 12.0, d: 10.0, h: 24, tint: '#c9dde6' }) },
+  { x: 176, mesh: buildDiagridCrystalTower({ w: 12.2, d: 10.2, h: 27, tint: '#cde0e8', slantDir: 1 }) },
+  { x: 196, mesh: buildModernTower({ w: 12.0, d: 10.0, h: 21, tint: '#c6dce2' }) },
+];
+for (const t of southTowerBuilds) { t.mesh.position.set(t.x, GROUND_Y, 35.8); t.mesh.rotation.y = Math.PI; scene.add(t.mesh); }
 for (const side of [-1, 1]) {
   for (let x = 116; x <= 204; x += 15) {
     if (Math.abs(x - 158) < 8) continue;
