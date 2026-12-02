@@ -1721,17 +1721,17 @@ export function buildMicroStories(scene, env) {
         backEdge.position.set(-0.045, 0.80, 0); weapon.add(backEdge);
       }
 
-      root.scale.setScalar(1.22); // 微幅英雄比例，广场中清晰醒目
+      root.scale.setScalar(0.82); // 严格对齐周围宋代百姓真实身高（~1.65m），绝不显大
       return { root, body, head, armL, armR, legL, legR, cape, weapon };
     }
 
     const whiteHero = buildWuxiaMaster({ robe: '#f2ece0', sash: '#2d5c78', weapon: 'sword', hasCape: false, conicalHat: false });
-    whiteHero.root.position.set(-3.2, 0, 0);
+    whiteHero.root.position.set(-2.8, 0, 0);
     whiteHero.root.rotation.y = Math.PI / 2; // 面向东 (+X)
     wuxiaRoot.add(whiteHero.root);
 
     const blackHero = buildWuxiaMaster({ robe: '#212228', sash: '#8c231c', weapon: 'saber', hasCape: true, conicalHat: true });
-    blackHero.root.position.set(3.2, 0, 0);
+    blackHero.root.position.set(2.8, 0, 0);
     blackHero.root.rotation.y = -Math.PI / 2; // 面向西 (-X)
     wuxiaRoot.add(blackHero.root);
 
@@ -1740,21 +1740,21 @@ export function buildMicroStories(scene, env) {
     const slashWhiteM = new THREE.MeshBasicMaterial({
       color: '#a8f4ff', transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
     });
-    const slashWhite = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.65, 22, 1, -Math.PI * 0.42, Math.PI * 0.84), slashWhiteM);
+    const slashWhite = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.15, 22, 1, -Math.PI * 0.42, Math.PI * 0.84), slashWhiteM);
     wuxiaRoot.add(slashWhite);
 
     // 2. 玄铁暗金刀芒（红金弧光）
     const slashBlackM = new THREE.MeshBasicMaterial({
       color: '#ff9642', transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
     });
-    const slashBlack = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.75, 22, 1, Math.PI * 0.58, Math.PI * 0.84), slashBlackM);
+    const slashBlack = new THREE.Mesh(new THREE.RingGeometry(0.78, 1.22, 22, 1, Math.PI * 0.58, Math.PI * 0.84), slashBlackM);
     wuxiaRoot.add(slashBlack);
 
     // 3. 飞射月牙剑气波（Phase 4 一剑霜寒破空而出！）
     const waveM = new THREE.MeshBasicMaterial({
       color: '#c2fbff', transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
     });
-    const swordWave = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.55, 18, 1, -Math.PI * 0.45, Math.PI * 0.9), waveM);
+    const swordWave = new THREE.Mesh(new THREE.RingGeometry(0.68, 1.12, 18, 1, -Math.PI * 0.45, Math.PI * 0.9), waveM);
     wuxiaRoot.add(swordWave);
 
     // 4. 金铁交鸣火星爆点 + 剑气冲击光环 + 飘舞落瓣
@@ -1853,10 +1853,10 @@ export function buildMicroStories(scene, env) {
           whiteHero.armR.rotation.set(-1.52, 0.12, 0.1);
           blackHero.body.rotation.set(0.25, -0.3, 0);
           blackHero.armR.rotation.set(-1.45, -0.2, -0.18);
-          slashWhite.position.set(-0.2, 1.55, 0.25);
+          slashWhite.position.set(-0.15, 1.15, 0.25);
           slashWhite.rotation.set(0, 0, -0.25);
           slashWhiteM.opacity = Math.max(0, (1 - hu) * 0.88);
-          triggerClash(0, 1.55, hu, 0.95);
+          triggerClash(0, 1.15, hu, 0.82);
         } else if (q < 1.95) {
           // 第二招：玄衣刀客力劈华山（红金刀芒），白衣矮身挑剑化解！
           const u2 = (q - 0.95) / 1.0;
@@ -1865,10 +1865,10 @@ export function buildMicroStories(scene, env) {
           blackHero.armR.rotation.set(-2.55 + easeOut3(Math.min(1, u2 * 1.8)) * 1.65, 0, 0.15);
           whiteHero.body.position.y = 0.72;
           whiteHero.armR.rotation.set(-1.95, 0.35, -0.25);
-          slashBlack.position.set(0.15, 1.65, 0.25);
+          slashBlack.position.set(0.12, 1.22, 0.25);
           slashBlack.rotation.set(0, 0, -0.35);
           slashBlackM.opacity = Math.sin(u2 * Math.PI) * 0.9;
-          if (u2 > 0.32 && u2 < 0.82) triggerClash(-0.1, 1.48, (u2 - 0.32) / 0.5, 1.05);
+          if (u2 > 0.32 && u2 < 0.82) triggerClash(-0.08, 1.12, (u2 - 0.32) / 0.5, 0.88);
         } else {
           // 震步弹开各自退回三米蓄劲起跳
           const b = easeOut3((q - 1.95) / 1.05);
@@ -1928,14 +1928,14 @@ export function buildMicroStories(scene, env) {
         } else if (f < 1.8) {
           // 月牙青锋剑气疾射跨过广场，直逼黑衣刀客！
           const wu = (f - 0.6) / 1.2;
-          swordWave.position.set(-2.4 + wu * 5.1, 1.55, 0.25);
-          swordWave.scale.set(1.1 + wu * 0.35, 1.35, 1);
+          swordWave.position.set(-2.4 + wu * 5.1, 1.15, 0.25);
+          swordWave.scale.set(1.0 + wu * 0.28, 1.15, 1);
           waveM.opacity = wu < 0.85 ? 0.92 : (1 - wu) / 0.15 * 0.92;
           // 刀客见剑气逼近，双手举刀猛然竖劈斩碎！
           if (wu > 0.62) {
             const cu = (wu - 0.62) / 0.38;
             blackHero.armR.rotation.set(-2.5 + easeOut3(cu) * 1.7, 0, 0.1);
-            triggerClash(2.6, 1.55, cu, 1.15);
+            triggerClash(2.6, 1.15, cu, 0.95);
           }
         } else {
           // 二人剑归原位，肃然对峙，花瓣缓缓飘落
@@ -1971,7 +1971,7 @@ export function buildMicroStories(scene, env) {
     {
       id: 'wuxia', era: '北宋 · 武侠', title: '虹桥坊 · 飞檐剑影对决',
       sub: '白衣剑客与玄衣刀客于虹桥坊前疾剑交锋、轻功凌空对斩、月牙剑气破空',
-      cam: { x: -142.0, y: 2.8, z: -15.0, az: 0.58, el: 0.24, dist: 21 },
+      cam: { x: -142.0, y: 2.3, z: -15.0, az: 0.58, el: 0.24, dist: 17 },
       idealTod: null,
     },
     {
