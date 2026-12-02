@@ -9,7 +9,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import {
   mat, matTex, rr,
   LANTERN_MATS, WINDOW_MATS,
-  makeWindowMat, makeCurtainWallMat, makeEraSignMesh,
+  makeWindowMat, makeCurtainWallMat, makeModernAtriumMat, makeEraSignMesh,
 } from './materials.js';
 import { buildSpringTree } from './builders.js';
 
@@ -587,7 +587,7 @@ export function buildCantileverTechTower(opts = {}) {
   const w = opts.w ?? 13.0, d = opts.d ?? 10.5, h = opts.h ?? 36;
   const glassM = makeCurtainWallMat(opts.tint || '#cfe0ec', [2, 3]);
   const whiteM = mat('#e9ecee', { roughness: 0.4, metalness: 0.25 });
-  const warmAtriumM = makeWindowMat(1.15);
+  const warmAtriumM = makeModernAtriumMat(1.1);
 
   // 三段横向错位悬挑的雕塑体块
   const specs = [
@@ -617,7 +617,7 @@ export function buildCantileverTechTower(opts = {}) {
 export function buildWaveArtMuseum(name = '滨水艺术馆') {
   const g = new THREE.Group();
   const whiteM = mat('#f0f2f4', { roughness: 0.36, metalness: 0.14 });
-  const warmGlass = makeWindowMat(1.1);
+  const warmGlass = makeModernAtriumMat(1.05);
   const woodM = mat('#a67f56', { roughness: 0.78 });
 
   // 流线波浪双曲面白色飘带巨顶（sin 曲线雕塑屋面）
@@ -977,7 +977,7 @@ export function buildChinaPavilion(name = '东方之冠 · 艺术宫') {
   const redMain = mat('#9e241b', { roughness: 0.56, metalness: 0.14 });
   const redDeep = mat('#7a1a13', { roughness: 0.62, metalness: 0.12 });
   const redBright = mat('#b82d22', { roughness: 0.5, metalness: 0.16 });
-  const darkCore = makeWindowMat(1.1);
+  const darkCore = makeModernAtriumMat(1.05);
   const goldTrim = mat('#d4aa54', { roughness: 0.38, metalness: 0.58 });
 
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(22.0, 1.8, 17.0), marbleM);
@@ -1386,5 +1386,65 @@ export function buildShanghaiTower(opts = {}) {
   const crown = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.5, 4.8, 6), spiralGlow);
   crown.position.y = H + 2.1; crown.rotation.y = Math.PI * 0.7; crown.rotation.z = 0.12;
   g.add(crown);
+  return g;
+}
+
+/* 22. 纯粹现代极简玻璃云盒馆（替代原现代段中偏古风的木构坡顶屋，保持 100% 纯现代建筑语汇） */
+export function buildGlassSkyCube(name = '星河咖啡馆') {
+  const g = new THREE.Group();
+  const glassM = makeCurtainWallMat('#bfe4f2', [3, 1]);
+  const aluM = mat('#eef2f6', { roughness: 0.28, metalness: 0.42 });
+  const darkSteel = mat('#2a323c', { roughness: 0.42, metalness: 0.55 });
+  const ledM = new THREE.MeshStandardMaterial({ color: '#88e8ff', emissive: new THREE.Color('#4ccfff'), emissiveIntensity: 0.45 });
+  LANTERN_MATS.push(ledM);
+
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(11.8, 0.24, 7.6), mat('#cfd5dc', { roughness: 0.75 }));
+  plinth.position.y = 0.12; plinth.receiveShadow = true; g.add(plinth);
+
+  const hall = new THREE.Mesh(new RoundedBoxGeometry(9.8, 4.0, 5.8, 2, 0.12), glassM);
+  hall.position.y = 2.2; hall.castShadow = true; g.add(hall);
+
+  // 现代悬挑流线铝板飘檐 + 发光蓝白轮廓灯带
+  const canopy = new THREE.Mesh(new RoundedBoxGeometry(12.2, 0.36, 7.8, 2, 0.14), aluM);
+  canopy.position.set(0.4, 4.42, 0.35); canopy.castShadow = true; g.add(canopy);
+  const rimLed = new THREE.Mesh(new THREE.BoxGeometry(12.3, 0.10, 7.9), ledM);
+  rimLed.position.set(0.4, 4.24, 0.35); g.add(rimLed);
+
+  // 纤细深灰钢结构斜撑立柱
+  for (const sx of [-4.8, 4.8]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 4.2, 8), darkSteel);
+    col.position.set(sx, 2.2, 3.35); col.rotation.z = sx > 0 ? -0.10 : 0.10; g.add(col);
+  }
+  // 现代户外极简遮阳伞座
+  for (const dx of [-3.2, 3.2]) {
+    const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 10), aluM);
+    tb.position.set(dx, 0.76, 4.4); g.add(tb);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.1, 6), darkSteel);
+    pole.position.set(dx, 1.15, 4.4); g.add(pole);
+    const umb = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 1.15, 0.24, 12), mat('#f4f7fa'));
+    umb.position.set(dx, 2.22, 4.4); g.add(umb);
+  }
+  const sg = makeEraSignMesh(name, 4.4, 0.84, { bg: '#101a26', fg: '#9beeff', border: '#54d4ff', glow: true });
+  sg.position.set(0, 5.15, 3.6); g.add(sg);
+  return g;
+}
+
+/* 23. 时代无缝过渡雕塑门廊（80s → 当代 流畅视觉衔接拱门） */
+export function buildModernGateway() {
+  const g = new THREE.Group();
+  const aluM = mat('#e4e9ee', { roughness: 0.32, metalness: 0.48 });
+  const ledM = new THREE.MeshStandardMaterial({ color: '#8ae8ff', emissive: new THREE.Color('#42ccff'), emissiveIntensity: 0.55 });
+  LANTERN_MATS.push(ledM);
+  for (const sz of [-1, 1]) {
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.24, 10, 28, Math.PI), aluM);
+    arch.rotation.y = Math.PI / 2;
+    arch.position.set(0, 0.2, sz * 13.6);
+    arch.castShadow = true;
+    g.add(arch);
+    const glow = new THREE.Mesh(new THREE.TorusGeometry(4.36, 0.08, 8, 28, Math.PI), ledM);
+    glow.rotation.y = Math.PI / 2;
+    glow.position.set(0, 0.2, sz * 13.6);
+    g.add(glow);
+  }
   return g;
 }

@@ -422,6 +422,33 @@ export function makeCurtainWallMat(tint = '#ffffff', rep = [1, 1]) {
   return m;
 }
 
+/* 纯现代幕墙暖光空中中庭玻璃材质（纤细银灰金属窗梃 + 柔和暖白室内幕墙光，彻底取代现代高楼中误用的古风木格窗！） */
+export function makeModernAtriumMat(warmth = 1.0) {
+  const tex = makeCanvas(128, 128, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, '#c8dce8');
+    gr.addColorStop(0.55, '#e8eef2');
+    gr.addColorStop(1, '#a9c2d4');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = 'rgba(255,255,255,0.28)';
+    g.fillRect(0, 8, 128, 18);
+    g.fillRect(0, 72, 128, 14);
+    g.strokeStyle = 'rgba(54, 72, 90, 0.52)';
+    g.lineWidth = 2;
+    for (let x = 0; x <= 128; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 128); g.stroke(); }
+    for (let y = 0; y <= 128; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); }
+  });
+  const m = new THREE.MeshStandardMaterial({
+    map: tex,
+    emissive: new THREE.Color('#ffe2b0'),
+    emissiveIntensity: 0.08 * warmth,
+    roughness: 0.22,
+    metalness: 0.42,
+  });
+  WINDOW_MATS.push({ m, warmth: warmth * 0.9 });
+  return m;
+}
+
 export function makeEraSignMesh(text, w, h, opts = {}) {
   const bg = opts.bg || '#1e1914';
   const fg = opts.fg || '#f2e4c4';
@@ -1519,12 +1546,15 @@ export function createSkyAndMountains(scene) {
       const x = pos.getX(i), z = pos.getZ(i);
       const ridge = 1.0 - Math.abs(z / (depthBand * 0.5));
       const envelope = smoothEdge(x, L.w * 0.48);
+      // 远山青绿仅映衬北宋/民国/80年代历史卷，进入当代天际与赛博未来平滑隐去，避免古风远山混入现代摩天群
+      const eastFade = 1.0 - Math.max(0, Math.min(1, (x - 95) / 135));
+      const eastSmooth = eastFade * eastFade * (3 - 2 * eastFade);
       const n =
         Math.sin(x * 0.035 + L.seed) * 0.42 +
         Math.sin(x * 0.082 - L.seed * 1.7) * 0.28 +
         Math.cos(x * 0.16 + L.seed * 2.3) * 0.15 +
         0.55;
-      const y = Math.max(0, n * Math.pow(Math.max(0, ridge), 1.35) * L.h * envelope);
+      const y = Math.max(0, n * Math.pow(Math.max(0, ridge), 1.35) * L.h * envelope * eastSmooth);
       pos.setY(i, y);
       const t = Math.min(1, y / (L.h * 0.85));
       cTmp.copy(cBase).lerp(cPeak, Math.pow(t, 0.78));
@@ -1767,6 +1797,7 @@ export const ScrollGradeShader = {
     uBlueGreen: { value: 0.0 },  // 千里青绿权重 (0..1)
     uGold: { value: 0.0 },       // 乌金描金权重 (0..1)
     uSnow: { value: 0.0 },       // 寒江飞雪清冷调和 (0..1)
+    uCyber: { value: 0.0 },      // 赛博朋克未来氛围平滑权重 (0..1)
     tLensMap: { value: null },   // 「千年时空之镜」异时空同位视角贴图
     uLensPos: { value: new THREE.Vector2(0.5, 0.5) },
     uLensRad: { value: 0.0 },    // 时空镜半径 (0=关闭, ~0.26=展开)
@@ -1792,6 +1823,7 @@ export const ScrollGradeShader = {
     uniform float uBlueGreen;
     uniform float uGold;
     uniform float uSnow;
+    uniform float uCyber;
     uniform vec2 uLensPos;
     uniform float uLensRad;
     uniform vec2 uInkPos;
@@ -1959,19 +1991,27 @@ export const ScrollGradeShader = {
         col = mix(col, gilded, uGold);
       }
 
-      // 3. 柔和暗部松烟墨抬升 & 绢本/飞雪色调调和
-      vec3 shadowTint = mix(vec3(0.032, 0.026, 0.019), vec3(0.012, 0.016, 0.028), uNight);
+      // 3. 柔和暗部松烟墨抬升 & 绢本/飞雪/赛博霓虹色调平滑调和
+      vec3 shadowTint = mix(vec3(0.032, 0.026, 0.019), vec3(0.012, 0.016, 0.028), max(uNight, uCyber * 0.85));
       col = col * 0.975 + shadowTint * (1.0 - uGold * 0.85);
-      vec3 silkWarm = mix(vec3(1.018, 1.002, 0.968), vec3(0.98, 1.00, 1.03), uSnow * 0.75);
+      vec3 silkWarm = mix(vec3(1.018, 1.002, 0.968), vec3(0.98, 1.00, 1.03), max(uSnow * 0.75, uCyber * 0.95));
       col *= mix(silkWarm, vec3(0.98, 0.99, 1.02), uNight * 0.65);
 
-      // 细腻宣纸纤维与绢丝经纬肌理
+      // 赛博未来平滑影调（微冷青紫暗部 + 高亮霓虹通透度 + 极淡全息微扫线）
+      if (uCyber > 0.01) {
+        vec3 cyberTint = col * vec3(0.95, 0.98, 1.07) + vec3(0.012, 0.005, 0.026) * (1.0 - clamp(lm, 0.0, 1.0));
+        float scan = 1.0 - sin(vUv.y * uResolution.y * 1.15) * 0.014 * uCyber;
+        col = mix(col, cyberTint * scan, uCyber * 0.72);
+      }
+
+      // 细腻宣纸纤维与绢丝经纬肌理（进入赛博区平滑淡出纸纹）
+      float paperKeep = 1.0 - uCyber * 0.85;
       float grain = fract(sin(dot(vUv * uResolution, vec2(12.9898, 78.233))) * 43758.5453);
       float fiber = sin(vUv.y * 260.0 + sin(vUv.x * 45.0) * 2.0) * 0.5 + 0.5;
       float silkWeave = sin(vUv.x * 420.0) * sin(vUv.y * 420.0) * 0.5;
-      col += (grain - 0.5) * (0.014 + artWeight * 0.026)
+      col += ((grain - 0.5) * (0.014 + artWeight * 0.026)
            + (fiber - 0.5) * (uInk * 0.016 + uBlueGreen * 0.010)
-           + silkWeave * (uBlueGreen * 0.012 + uGold * 0.010);
+           + silkWeave * (uBlueGreen * 0.012 + uGold * 0.010)) * paperKeep;
 
       // 展陈柔暗角
       vec2 d = (vUv - 0.5) * vec2(1.12, 1.24);

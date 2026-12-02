@@ -401,7 +401,7 @@ export function createSoundscapeEngine(getState) {
     waterGain.gain.setTargetAtTime(isSnow ? 0.03 : 0.085, now, 0.5);
     rainGain.gain.setTargetAtTime(isRain ? 0.14 : 0.0, now, 0.45);
     windGain.gain.setTargetAtTime(isSnow ? 0.09 : 0.0, now, 0.6);
-    padGain.gain.setTargetAtTime(eraKey === 'mod' ? 0.85 : 0.0, now, 0.8);
+    padGain.gain.setTargetAtTime(eraKey === 'mod' ? 0.85 : eraKey === 'cyber' ? 1.15 : 0.0, now, 0.8);
 
     // 80年代夜晚胶片放映机节奏微响
     if (eraKey === '80s' && st.night > 0.35 && !isSnow) {
@@ -428,6 +428,27 @@ export function createSoundscapeEngine(getState) {
       } else if (eraKey === '80s') {
         eraTimer = 3.8 + Math.random() * 3.8;
         playBikeBell();
+      } else if (eraKey === 'cyber') {
+        eraTimer = 3.6 + Math.random() * 3.2;
+        // 赛博 2099 模拟合成器空灵电子琶音（银翼杀手式锯齿低通泛音）
+        const notes = [146.83, 220.0, 261.63, 329.63, 440.0, 523.25];
+        const baseF = notes[Math.floor(Math.random() * notes.length)];
+        [baseF, baseF * 1.5].forEach((f, idx) => {
+          const t0 = now + idx * 0.14;
+          const o = ctx.createOscillator();
+          const flt = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          o.type = 'sawtooth'; o.frequency.value = f;
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(320, t0);
+          flt.frequency.exponentialRampToValueAtTime(1400, t0 + 0.5);
+          flt.frequency.exponentialRampToValueAtTime(280, t0 + 2.2);
+          g.gain.setValueAtTime(0.0005, t0);
+          g.gain.linearRampToValueAtTime(0.038, t0 + 0.32);
+          g.gain.exponentialRampToValueAtTime(0.0005, t0 + 2.4);
+          o.connect(flt).connect(g).connect(reverbSend);
+          o.start(t0); o.stop(t0 + 2.5);
+        });
       } else {
         eraTimer = 4.6 + Math.random() * 4.2;
         playGuitarArpeggio();

@@ -61,6 +61,17 @@ const ACTS = [
   },
   {
     dur: 12,
+    weather: 'clear',
+    style: 'silk',
+    tod0: 0.92, tod1: 0.94,
+    from: { x: 432, y: 18.0, z: -8.0, az: -0.24, el: 0.18, dist: 146 },
+    to:   { x: 492, y: 22.0, z: -10.0, az: -0.10, el: 0.16, dist: 132 },
+    title: '陆 · 赛博未来',
+    line: '星河垂落霓虹海，一梦千年入未来',
+    seal: '未',
+  },
+  {
+    dur: 12,
     weather: 'snow',
     style: 'ink',
     tod0: 0.42, tod1: 0.44,

@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import {
   PAL, rnd, rr, pick, mat, matTex,
   LANTERN_MATS, WINDOW_MATS,
-  makeWindowMat, makeCurtainWallMat, makeEraSignMesh, makeStreetLamp,
+  makeWindowMat, makeCurtainWallMat, makeModernAtriumMat, makeEraSignMesh, makeStreetLamp,
   getCharacterFaceMat,
 } from './materials.js';
 import { buildSongPerson, animateSongPerson, buildSpringTree } from './builders.js';
@@ -55,11 +55,14 @@ export function buildEraPerson(era, opts = {}) {
     modern: isFemale
       ? ['#e4dfd4', '#c99674', '#4a6e8a', '#9c4c4a', '#526860', '#2e343c']
       : ['#2b323b', '#466480', '#dfd9ce', '#58645c', '#3c4552'],
+    cyber: isFemale
+      ? ['#141826', '#1e162e', '#102430', '#261428', '#182032']
+      : ['#111622', '#1a1e2c', '#12222c', '#201828', '#161b26'],
   };
   const col = opts.color || pick(palettes[era] || palettes.modern);
-  const coatM = mat(col, { roughness: 0.84 });
-  const pantM = mat(era === 'republic' ? '#36322d' : era === '80s' ? '#2c3d52' : '#262c32', { roughness: 0.88 });
-  const shoeM = mat(era === '80s' || era === 'modern' ? '#ece8de' : '#241e1a', { roughness: 0.82 });
+  const coatM = mat(col, { roughness: era === 'cyber' ? 0.36 : 0.84, metalness: era === 'cyber' ? 0.35 : 0.0 });
+  const pantM = mat(era === 'republic' ? '#36322d' : era === '80s' ? '#2c3d52' : era === 'cyber' ? '#12151e' : '#262c32', { roughness: 0.84 });
+  const shoeM = mat(era === '80s' || era === 'modern' ? '#ece8de' : era === 'cyber' ? '#00e5ff' : '#241e1a', { roughness: 0.72 });
 
   const bodyRoot = new THREE.Group();
   g.add(bodyRoot);
@@ -79,9 +82,14 @@ export function buildEraPerson(era, opts = {}) {
   torso.castShadow = true;
   bodyRoot.add(torso);
 
-  // 贴合精致领口（告别厚白圈）
-  const trimCol = isFemale ? '#f4ead8' : (era === '80s' ? '#f0ece0' : '#d8ccb6');
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.086, 0.014, 6, 12), mat(trimCol));
+  // 贴合精致领口（赛博时代自带发光机能高领灯带！）
+  const isCyber = era === 'cyber';
+  const cyberNeonCol = pick(['#00f0ff', '#ff2e97', '#b84dff', '#ffb830']);
+  const trimCol = isCyber ? cyberNeonCol : isFemale ? '#f4ead8' : (era === '80s' ? '#f0ece0' : '#d8ccb6');
+  const collarMat = isCyber
+    ? new THREE.MeshStandardMaterial({ color: cyberNeonCol, emissive: new THREE.Color(cyberNeonCol), emissiveIntensity: 1.4, roughness: 0.25 })
+    : mat(trimCol);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.086, 0.015, 6, 12), collarMat);
   collar.rotation.x = Math.PI / 2.15;
   collar.position.set(0, isLong ? 1.07 : 1.055, 0.012);
   bodyRoot.add(collar);
@@ -121,6 +129,19 @@ export function buildEraPerson(era, opts = {}) {
     crown.position.y = 1.40; bodyRoot.add(crown);
     const band = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.136, 0.025, 12), mat('#8a3028'));
     band.position.y = 1.355; bodyRoot.add(band);
+  } else if (isCyber) {
+    // 赛博朋克霓虹护目镜 + 未来科技发饰
+    const visorM = new THREE.MeshStandardMaterial({
+      color: cyberNeonCol, emissive: new THREE.Color(cyberNeonCol), emissiveIntensity: 1.8, roughness: 0.15, metalness: 0.4,
+    });
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.045, 0.06), visorM);
+    visor.position.set(0, 1.24, 0.115);
+    bodyRoot.add(visor);
+    if (isFemale) {
+      const cyberPony = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.30, 8), mat(pick(['#1c1824', '#261438', '#142636'])));
+      cyberPony.position.set(0, 1.24, -0.15); cyberPony.rotation.x = 0.48;
+      bodyRoot.add(cyberPony);
+    }
   } else if (isFemale) {
     // 女子时代发式：民国波浪发髻 + 珍珠发卡 / 80s 双麻花辫 / 当代活力高马尾
     if (era === '80s') {
@@ -672,7 +693,7 @@ export function buildModernTower(opts = {}) {
   // 滨水裙楼（通透双层暖光大堂 + 香槟金柱廊）
   const podH = 4.8;
   const champagneM = mat('#d6cdb9', { roughness: 0.34, metalness: 0.55 });
-  const warmAtriumM = makeWindowMat(1.15);
+  const warmAtriumM = makeModernAtriumMat(1.1);
   const pod = new THREE.Mesh(new RoundedBoxGeometry(w + 2.4, podH, d + 1.8, 2, 0.12), glassM);
   pod.position.y = podH * 0.5; pod.castShadow = pod.receiveShadow = true; g.add(pod);
   const lobbyGlow = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.6, podH - 0.9), warmAtriumM);
@@ -801,6 +822,31 @@ export function buildModernCruiseBoat() {
   LANTERN_MATS.push(led);
   const strip = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.08, 2.45), led);
   strip.position.y = 0.86; g.add(strip);
+  return g;
+}
+
+/* 当代流线型电动滨江游艇（彻底替代现代河段中的古代木质乌篷船！） */
+export function buildModernYacht() {
+  const g = new THREE.Group();
+  const whiteM = mat('#f2f5f7', { roughness: 0.26, metalness: 0.18 });
+  const darkGlass = mat('#1d2e3d', { roughness: 0.14, metalness: 0.65 });
+  const deckM = mat('#c8b698', { roughness: 0.65 });
+  const hull = new THREE.Mesh(new RoundedBoxGeometry(6.4, 0.68, 2.05, 2, 0.24), whiteM);
+  hull.position.y = 0.34; hull.castShadow = true; g.add(hull);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.02, 2.1, 4), whiteM);
+  bow.rotation.z = -Math.PI / 2; bow.rotation.x = Math.PI / 4;
+  bow.scale.set(0.45, 1.0, 1.42);
+  bow.position.set(4.1, 0.38, 0); g.add(bow);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.08, 1.75), deckM);
+  deck.position.set(-0.2, 0.70, 0); g.add(deck);
+  const cabin = new THREE.Mesh(new RoundedBoxGeometry(3.2, 0.78, 1.55, 2, 0.18), darkGlass);
+  cabin.position.set(0.3, 1.06, 0); cabin.castShadow = true; g.add(cabin);
+  const roof = new THREE.Mesh(new RoundedBoxGeometry(2.6, 0.12, 1.62, 2, 0.05), whiteM);
+  roof.position.set(0.1, 1.48, 0); g.add(roof);
+  const led = new THREE.MeshStandardMaterial({ color: '#80e4ff', emissive: new THREE.Color('#4cd2ff'), emissiveIntensity: 0.55 });
+  LANTERN_MATS.push(led);
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.07, 2.10), led);
+  strip.position.y = 0.66; g.add(strip);
   return g;
 }
 

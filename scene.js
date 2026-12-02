@@ -32,17 +32,18 @@ import {
   buildRepublicArcade, buildClockTowerBank, buildSteelTrussBridge, buildTram, buildRickshaw, buildVintageCar,
   build80sBuilding, build80sConcreteBridge, buildCyclist, buildRetroBus, build80sStreetProps,
   buildModernTower, buildWaterfrontPavilion, buildCableStayedBridge, buildModernCar,
-  buildSteamFerry, buildModernCruiseBoat,
+  buildSteamFerry, buildModernCruiseBoat, buildModernYacht,
 } from './eras.js';
 import {
   buildArtDecoCinema, buildShikumenHouse, buildColonialVilla,
   build80sCinema, build80sRedBrickPost, build80sSawtoothFactory,
   buildTwistedSkyEyeTower, buildDiagridCrystalTower, buildCantileverTechTower,
-  buildWaveArtMuseum, buildTimberBookPavilion,
+  buildWaveArtMuseum, buildGlassSkyCube, buildModernGateway,
   buildOrientalPearlTower, buildCantonTower, buildChinaZunTower,
   buildChinaPavilion, buildWaterEggTheatre, buildSongPagoda, buildStarlightFootbridge,
   buildSongWaterPavilion, buildCCTVHeadquarters, buildBirdsNestStadium, buildShanghaiTower,
 } from './architectures.js';
+import { buildCyberpunkEra } from './cyberpunk.js';
 import { buildMicroStories } from './stories.js';
 import { buildSpectacles } from './spectacles.js';
 import { createSoundscapeEngine } from './audio.js';
@@ -105,11 +106,11 @@ for (const [lx, ly, lz, col, base] of nightLightSpecs) {
   NIGHT_LIGHTS.push(pl);
 }
 
-/* ───────── 连续天空、千里江山远岫、780m 实时倒影汴河与丁达尔体积光 ───────── */
+/* ───────── 连续天空、千里江山远岫、980m 五代实时倒影汴河与丁达尔体积光 ───────── */
 const { skyDome, skyUniforms } = createSkyAndMountains(scene);
 const shanshuiClouds = createShanshuiClouds(scene);
-const { mesh: riverMesh, uniforms: waterU } = createBianRiver(780, 15.6);
-riverMesh.position.x = 84;
+const { mesh: riverMesh, uniforms: waterU } = createBianRiver(980, 15.6);
+riverMesh.position.x = 184;
 scene.add(riverMesh);
 const tyndall = createTyndallRays(scene);
 
@@ -155,27 +156,74 @@ const GROUND_Y = BRIDGE_CFG.baseY; // 0.48
   const modRoadM = matTex('asphalt', '#50555c', [16, 2.5]);
   const sidewalkM = mat('#d6cfc0', { roughness: 0.88 });
   const modWalkM = mat('#c8c5bc', { roughness: 0.82 });
-  const bankMat = matTex('masonry', '#beb4a0', [64, 1]);
+  const modGroundM = mat('#c6cbd0', { roughness: 0.82 });
+  const modWallM = mat('#b4bcc4', { roughness: 0.68, metalness: 0.14 });
+  const bankMat = matTex('masonry', '#beb4a0', [36, 1]);
   const grassMat = mat('#899e6b', { roughness: 0.96 });
   const markM = mat('#eae6dc', { roughness: 0.8 });
 
+  // 时代路面无缝羽化过渡带生成器（彻底消除时代边界的生硬直线拼缝！）
+  function addTransitionApron(cx, z, w, d, colLeft, colRight, yOff = 0.023) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 16;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 128, 0);
+    gr.addColorStop(0.0, 'rgba(0,0,0,0)');
+    gr.addColorStop(0.28, colLeft);
+    gr.addColorStop(0.50, colLeft);
+    gr.addColorStop(0.50, colRight);
+    gr.addColorStop(0.72, colRight);
+    gr.addColorStop(1.0, 'rgba(0,0,0,0)');
+    // 用平滑柔和双色渐变替代硬切
+    g.clearRect(0, 0, 128, 16);
+    const grSmooth = g.createLinearGradient(0, 0, 128, 0);
+    grSmooth.addColorStop(0.00, colLeft + '00');
+    grSmooth.addColorStop(0.32, colLeft + 'd8');
+    grSmooth.addColorStop(0.68, colRight + 'd8');
+    grSmooth.addColorStop(1.00, colRight + '00');
+    g.fillStyle = grSmooth;
+    g.fillRect(0, 0, 128, 16);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(cx, GROUND_Y + yOff, z);
+    scene.add(mesh);
+  }
+
   for (const sz of [-1, 1]) {
-    // 拓展基底大地（支持 780m 终极长河与深远城廓漫游）
-    const basePlane = new THREE.Mesh(new THREE.PlaneGeometry(880, 260), earthMat);
+    // 历史段基底黄土大地 (-260 .. +110) — 不再向现代与赛博区渗漏古风黄土！
+    const basePlane = new THREE.Mesh(new THREE.PlaneGeometry(370, 260), earthMat);
     basePlane.rotation.x = -Math.PI / 2;
-    basePlane.position.set(84, GROUND_Y, sz * 137.8);
+    basePlane.position.set(-75, GROUND_Y, sz * 137.8);
     basePlane.receiveShadow = true;
     scene.add(basePlane);
 
-    // 连续条石驳岸（延伸至华夏现代建筑博览湾）
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(780, 1.0, 0.72), bankMat);
-    wall.position.set(84, GROUND_Y - 0.45, sz * 7.82);
+    // 当代纯现代浅灰石材城市基底 (+110 .. +372)
+    const modPlane = new THREE.Mesh(new THREE.PlaneGeometry(264, 260), modGroundM);
+    modPlane.rotation.x = -Math.PI / 2;
+    modPlane.position.set(241, GROUND_Y + 0.004, sz * 137.8);
+    modPlane.receiveShadow = true;
+    scene.add(modPlane);
+
+    // 历史段条石驳岸 (-210 .. +110) + 当代清水混凝土花岗岩滨水驳岸 (+110 .. +372)
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(320, 1.0, 0.72), bankMat);
+    wall.position.set(-50, GROUND_Y - 0.45, sz * 7.82);
     wall.castShadow = wall.receiveShadow = true;
     scene.add(wall);
-    const coping = new THREE.Mesh(new THREE.BoxGeometry(780, 0.14, 0.92), mat('#cbc1ad'));
-    coping.position.set(84, GROUND_Y + 0.05, sz * 7.86);
+    const coping = new THREE.Mesh(new THREE.BoxGeometry(320, 0.14, 0.92), mat('#cbc1ad'));
+    coping.position.set(-50, GROUND_Y + 0.05, sz * 7.86);
     coping.receiveShadow = true;
     scene.add(coping);
+
+    const modWall = new THREE.Mesh(new THREE.BoxGeometry(262, 1.0, 0.76), modWallM);
+    modWall.position.set(241, GROUND_Y - 0.45, sz * 7.82);
+    modWall.castShadow = modWall.receiveShadow = true;
+    scene.add(modWall);
+    const modCoping = new THREE.Mesh(new THREE.BoxGeometry(262, 0.14, 0.96), mat('#dde2e6', { roughness: 0.55 }));
+    modCoping.position.set(241, GROUND_Y + 0.05, sz * 7.86);
+    modCoping.receiveShadow = true;
+    scene.add(modCoping);
 
     // 1. 北宋青石御街 (-188 .. -90) + 郊野青草坡 (-220 .. -184)
     const songAve = new THREE.Mesh(new THREE.PlaneGeometry(98, 9.8), songRoadM);
@@ -233,6 +281,13 @@ const GROUND_Y = BRIDGE_CFG.baseY; // 0.48
         scene.add(st);
       }
     }
+    // 四处时代交界羽化柔和过渡带（北宋→民国 / 民国→80s / 80s→当代 / 当代→赛博）
+    addTransitionApron(-90, sz * 13.0, 18, 12.0, '#dfd3bc', '#cbc2b0', 0.022);
+    addTransitionApron( 10, sz * 13.0, 18, 11.5, '#cbc2b0', '#8c8f92', 0.023);
+    addTransitionApron(110, sz * 13.2, 22, 12.0, '#8c8f92', '#50555c', 0.024);
+    addTransitionApron(110, sz * 36.0, 24, 34.0, '#e2d5b8', '#c6cbd0', 0.011);
+    addTransitionApron(372, sz * 13.6, 22, 12.0, '#50555c', '#0d121d', 0.025);
+    addTransitionApron(372, sz * 36.0, 26, 36.0, '#c6cbd0', '#101420', 0.012);
   }
 
   // 宋代酒楼檐下与城门洞夜间暖金光池（营造冷夜暖灯剧场明暗反差）
@@ -263,7 +318,7 @@ const GROUND_Y = BRIDGE_CFG.baseY; // 0.48
     scene.add(strip);
   }
   const isBridgeGap = (x) =>
-    Math.abs(x + 142) < 6.6 || Math.abs(x + 40) < 4.8 || Math.abs(x - 60) < 5.0 || Math.abs(x - 158) < 5.2 || Math.abs(x - 234) < 5.0;
+    Math.abs(x + 142) < 6.6 || Math.abs(x + 40) < 4.8 || Math.abs(x - 60) < 5.0 || Math.abs(x - 158) < 5.2 || Math.abs(x - 234) < 5.0 || Math.abs(x - 456) < 5.4;
 
   for (const sz of [-1, 1]) {
     const z = sz * 8.12;
@@ -412,13 +467,12 @@ const riverBoats = [];
 const mooredB = buildRiverBoat('cargo');
 mooredB.position.set(-176, 0.08, -5.2); scene.add(mooredB);
 riverBoats.push({ mesh: mooredB, moored: true, speed: 0, dir: 1, phase: 0.4 });
+// 历史段河船（仅限北宋、民国、80s 河段，绝不混入当代摩天港区！）
 for (const sp of [
   { x: -188, z: 0.6, dir: 1, speed: 0.9, kind: 'sampan', minX: -206, maxX: -94 },
   { x: -114, z: -2.6, dir: -1, speed: 0.72, kind: 'cargo', minX: -206, maxX: -94 },
   { x: -64, z: 2.2, dir: 1, speed: 1.05, kind: 'sampan', minX: -88, maxX: 8 },
-  { x: 35, z: -2.2, dir: -1, speed: 0.95, kind: 'cargo', minX: 12, maxX: 108 },
-  { x: 140, z: 2.4, dir: 1, speed: 1.25, kind: 'sampan', minX: 112, maxX: 184 },
-  { x: 248, z: -2.6, dir: -1, speed: 1.15, kind: 'sampan', minX: 230, maxX: 282 },
+  { x: 35, z: -2.2, dir: -1, speed: 0.95, kind: 'cargo', minX: 12, maxX: 106 },
 ]) {
   const b = buildRiverBoat(sp.kind);
   b.position.set(sp.x, 0.08, sp.z); b.rotation.y = sp.dir > 0 ? 0 : Math.PI;
@@ -604,13 +658,18 @@ const starlightBridge = buildStarlightFootbridge(GROUND_Y);
 starlightBridge.position.x = 234;
 scene.add(starlightBridge);
 
-// 北岸滨水低层与国家级文化地标：白色波浪艺术馆 / 地铁站 / 水韵巨蛋大剧院（退让道路零穿模）/ 江畔书房 / 星河咖啡
+// 80s → 当代 流畅视觉门廊（x = 110）
+const modernGateway = buildModernGateway();
+modernGateway.position.set(110, GROUND_Y, 0);
+scene.add(modernGateway);
+
+// 北岸纯现代滨水低层与国家级文化地标（彻底清除木构坡顶屋，保持 100% 现代玻璃流线语汇！）
 const northPavs = [
   { x: 124, z: -21.8, mesh: buildWaveArtMuseum('滨水艺术馆') },
   { x: 142, z: -21.8, mesh: buildWaterfrontPavilion('地铁 · 虹桥站') },
   { x: 186, z: -29.2, mesh: buildWaterEggTheatre('汴河大剧院') },
-  { x: 244, z: -21.8, mesh: buildTimberBookPavilion('江畔书房') },
-  { x: 282, z: -21.8, mesh: buildTimberBookPavilion('星河咖啡') },
+  { x: 244, z: -21.8, mesh: buildGlassSkyCube('星河数字馆') },
+  { x: 282, z: -21.8, mesh: buildGlassSkyCube('江畔咖啡馆') },
 ];
 for (const p of northPavs) { p.mesh.position.set(p.x, GROUND_Y, p.z); scene.add(p.mesh); }
 
@@ -662,19 +721,19 @@ const northFarSkyline = [
 ];
 for (const t of northFarSkyline) { t.mesh.position.set(t.x, GROUND_Y, t.z); scene.add(t.mesh); }
 
-// 南岸滨水低层文化公园带（延展至鸟巢大裤衩博览湾，保留超宽无遮挡观江天际视廊！）
+// 南岸纯现代滨水文化公园带（彻底替换古风木顶屋为现代玻璃云盒馆，保留超宽无遮挡观江天际视廊！）
 const southPavs = [
   { x: 134, z: 30.2, mesh: buildChinaPavilion('东方之冠 · 艺术宫') },
-  { x: 184, z: 22.0, mesh: buildTimberBookPavilion('潮流市集') },
+  { x: 184, z: 22.0, mesh: buildGlassSkyCube('潮流艺术中心') },
   { x: 214, z: 22.0, mesh: buildWaterfrontPavilion('滨江观景廊') },
   { x: 256, z: 22.0, mesh: buildWaveArtMuseum('滨江美术馆') },
-  { x: 294, z: 22.0, mesh: buildTimberBookPavilion('江岸茶舍') },
+  { x: 294, z: 22.0, mesh: buildGlassSkyCube('滨江生活馆') },
   { x: 334, z: 22.0, mesh: buildWaterfrontPavilion('奥运江畔驿站') },
 ];
 for (const p of southPavs) { p.mesh.position.set(p.x, GROUND_Y, p.z); p.mesh.rotation.y = Math.PI; scene.add(p.mesh); }
 
 const southTowerBuilds = [
-  { x: 364, z: 41.0, mesh: buildModernTower({ w: 11.8, d: 9.8, h: 24, tint: '#c5dde4', shiftX: -0.6 }) },
+  { x: 354, z: 48.0, mesh: buildModernTower({ w: 11.8, d: 9.8, h: 24, tint: '#c5dde4', shiftX: -0.6 }) },
 ];
 for (const t of southTowerBuilds) { t.mesh.position.set(t.x, GROUND_Y, t.z); t.mesh.rotation.y = Math.PI; scene.add(t.mesh); }
 
@@ -702,7 +761,12 @@ for (let i = 0; i < 20; i++) {
   movers.push({ mesh: car, x: cx, minX: 112, maxX: 364, dir, speed: rr(6.2, 8.8) });
 }
 
-/* ───────── 四代人群（按时代自然分流，不串台） ───────── */
+/* ============================================================================
+ *  伍 · 赛博未来（2099 霓虹汴京 x = +372 .. +572）
+ * ============================================================================ */
+const cyberpunkEra = buildCyberpunkEra({ scene, GROUND_Y });
+
+/* ───────── 五代人群（按时代自然分流，不串台） ───────── */
 const streetWalkers = [];
 const umbrellaOwners = [];
 function spawnEraWalkers(era, count, minX, maxX) {
@@ -711,7 +775,7 @@ function spawnEraWalkers(era, count, minX, maxX) {
     const x = rr(minX, maxX);
     // 北宋北岸行人沿临水慢道 (z = -9.6 .. -12.4) 通行，自动避让虹桥坊前武侠比武擂区 (-14.8) 与彩楼杂耍人群！
     const z = side * (
-      era === 'modern' ? rr(8.6, 10.2) :
+      era === 'modern' || era === 'cyber' ? rr(8.6, 10.2) :
       era === '80s' ? rr(16.8, 18.2) :
       (era === 'song' && side < 0) ? rr(9.5, 12.1) :
       rr(9.8, 14.8)
@@ -733,6 +797,7 @@ spawnEraWalkers('song', 56, -192, -96);
 spawnEraWalkers('republic', 30, -86, 8);
 spawnEraWalkers('80s', 30, 14, 106);
 spawnEraWalkers('modern', 56, 114, 358);
+spawnEraWalkers('cyber', 38, 378, 560);
 
 // 虹桥桥面过客（同样装配宋代油纸伞）
 const bridgeWalkers = [];
@@ -744,7 +809,7 @@ for (let i = 0; i < 16; i++) {
 }
 let umbrellaAmt = 0;
 
-// 民国小火轮 & 当代观光游船 & 80年代邮筒电话亭
+// 民国小火轮 & 当代观光游船 & 现代电动游艇（彻底告别现代水域里的古代木船！）
 const steamFerry = buildSteamFerry();
 steamFerry.position.set(-58, 0.08, -2.5);
 scene.add(steamFerry);
@@ -752,6 +817,18 @@ const modernCruise = buildModernCruiseBoat();
 modernCruise.position.set(174, 0.08, -2.4);
 modernCruise.rotation.y = Math.PI;
 scene.add(modernCruise);
+
+const modernYachts = [];
+for (const [yx, yz, dir, spd, mn, mx] of [
+  [142, 2.5, 1, 2.6, 114, 186],
+  [268, -2.6, -1, 2.8, 224, 358],
+]) {
+  const yt = buildModernYacht();
+  yt.position.set(yx, 0.06, yz);
+  yt.rotation.y = dir > 0 ? 0 : Math.PI;
+  scene.add(yt);
+  modernYachts.push({ mesh: yt, x: yx, dir, speed: spd, minX: mn, maxX: mx, phase: rnd() * 6.28 });
+}
 
 const props80 = build80sStreetProps();
 props80.position.set(74, GROUND_Y, -17.8);
@@ -816,15 +893,15 @@ function spawnRiverLantern(x, z, userSpawn = false) {
     scene.remove(old.mesh);
   }
 }
-for (let i = 0; i < 18; i++) {
-  spawnRiverLantern(rr(-195, 195), rr(-5.2, 5.2), false);
+for (let i = 0; i < 16; i++) {
+  spawnRiverLantern(rr(-198, 96), rr(-5.2, 5.2), false);
 }
 
-// 3. 上元夜升空孔明灯（26 盏常驻 + 点击天空可亲手放飞专属孔明灯）
+// 3. 上元夜升空孔明灯（常驻仅限历史古韵段 -185..+95，避免古灯笼漂入现代与赛博未来）
 const skyLanterns = [];
-for (let i = 0; i < 26; i++) {
+for (let i = 0; i < 22; i++) {
   const sl = makeSkyLantern();
-  const x0 = rr(-180, 190), z0 = rr(-34, 24), y0 = rr(6, 34);
+  const x0 = rr(-185, 95), z0 = rr(-34, 24), y0 = rr(6, 34);
   sl.position.set(x0, y0, z0);
   sl.visible = false;
   scene.add(sl);
@@ -955,6 +1032,9 @@ const W_DEEP_N = new THREE.Color('#0c1922'), W_MID_N = new THREE.Color('#182e38'
 
 let currentNight = 0;
 let currentMoodLabel = '春昼晴明';
+let cyberBlend = 0;
+const CYB_TOP = new THREE.Color('#060918'), CYB_MID = new THREE.Color('#161036'), CYB_BOT = new THREE.Color('#22143a');
+const CYB_W_DEEP = new THREE.Color('#071222'), CYB_W_MID = new THREE.Color('#0e243e'), CYB_W_SHAL = new THREE.Color('#1a3958');
 
 function applyTimeAndWeather(phase) {
   let i = 0;
@@ -981,16 +1061,25 @@ function applyTimeAndWeather(phase) {
     cOut.lerp(snowSky, 0.76); skyUniforms.uTop.value.lerp(snowSky, 0.68); skyUniforms.uMid.value.lerp(snowSky, 0.74);
   }
 
+  // 进入赛博未来时代（x > 340 → 415）时，天空、雾效、水波与辉光丝滑渐变入紫青霓虹夜幕！
+  const cb = cyberBlend;
+  if (cb > 0.002) {
+    skyUniforms.uTop.value.lerp(CYB_TOP, cb * 0.88);
+    skyUniforms.uMid.value.lerp(CYB_MID, cb * 0.85);
+    cOut.lerp(CYB_BOT, cb * 0.86);
+  }
+
   skyUniforms.uBot.value.copy(cOut);
-  skyUniforms.uNight.value = night;
+  skyUniforms.uNight.value = Math.max(night, cb * 0.82);
   scene.background.copy(cOut);
   scene.fog.color.copy(cOut);
-  scene.fog.near = isMist ? 55 : isRain ? 75 : isSnow ? 78 : 280;
-  scene.fog.far = isMist ? 210 : isRain ? 255 : isSnow ? 290 : 860;
+  scene.fog.near = isMist ? 55 : isRain ? 75 : isSnow ? 78 : THREE.MathUtils.lerp(280, 150, cb);
+  scene.fog.far = isMist ? 210 : isRain ? 255 : isSnow ? 290 : THREE.MathUtils.lerp(940, 620, cb);
 
   cA.set(a.sun); cB.set(b.sun);
   sunLight.color.lerpColors(cA, cB, k);
   if (isSnow) sunLight.color.lerp(new THREE.Color('#eef4fa'), 0.45);
+  if (cb > 0.002) sunLight.color.lerp(new THREE.Color('#7ebeff'), cb * 0.65);
   skyUniforms.uSun.value.copy(sunLight.color);
 
   const sunAng = (phase - 0.25) * Math.PI * 2;
@@ -999,19 +1088,24 @@ function applyTimeAndWeather(phase) {
   skyUniforms.uSunDir.value.copy(sunDir);
   waterU.uSunDir.value.copy(sunDir);
 
-  const wDim = isRain ? 0.42 : isSnow ? 0.62 : isMist ? 0.78 : 1.0;
+  const wDim = (isRain ? 0.42 : isSnow ? 0.62 : isMist ? 0.78 : 1.0) * (1 - cb * 0.58);
   sunLight.intensity = (a.si + (b.si - a.si) * k) * wDim;
-  hemiLight.intensity = (a.hi + (b.hi - a.hi) * k) * (isRain ? 0.85 : isSnow ? 1.08 : 1.0);
+  hemiLight.intensity = (a.hi + (b.hi - a.hi) * k) * (isRain ? 0.85 : isSnow ? 1.08 : 1.0) * (1 - cb * 0.42);
   renderer.toneMappingExposure = (a.exp + (b.exp - a.exp) * k) * (isRain ? 0.90 : 1.0);
   if (scene.environment) scene.environmentIntensity = (0.10 + (1 - night) * 0.30) * wDim;
 
-  waterU.uNight.value = night;
+  waterU.uNight.value = Math.max(night, cb * 0.78);
   waterU.uRain.value = isRain ? 1.0 : 0.0;
   waterU.uSky.value.copy(cOut);
   waterU.uSunColor.value.copy(sunLight.color);
   waterU.uDeep.value.lerpColors(W_DEEP_D, W_DEEP_N, night);
   waterU.uMid.value.lerpColors(W_MID_D, W_MID_N, night);
   waterU.uShallow.value.lerpColors(W_SHAL_D, W_SHAL_N, night);
+  if (cb > 0.002) {
+    waterU.uDeep.value.lerp(CYB_W_DEEP, cb * 0.85);
+    waterU.uMid.value.lerp(CYB_W_MID, cb * 0.85);
+    waterU.uShallow.value.lerp(CYB_W_SHAL, cb * 0.85);
+  }
   if (isSnow) {
     waterU.uDeep.value.lerp(new THREE.Color('#2c3f4a'), 0.55);
     waterU.uMid.value.lerp(new THREE.Color('#4d626e'), 0.55);
@@ -1025,11 +1119,12 @@ function applyTimeAndWeather(phase) {
   for (const w of WINDOW_MATS) w.m.emissiveIntensity = 0.03 + glow * 1.42 * w.warmth;
   for (const pl of NIGHT_LIGHTS) pl.intensity = glow * pl.userData.base;
 
-  bloomPass.strength = 0.14 + glow * 0.30;
-  bloomPass.threshold = 0.92 - glow * 0.16;
+  bloomPass.strength = 0.14 + glow * 0.30 + cb * 0.34;
+  bloomPass.threshold = 0.92 - glow * 0.16 - cb * 0.22;
   scrollPass.uniforms.uNight.value = night;
   scrollPass.uniforms.uSnow.value = SNOW_UNIFORM.value;
-  document.body.dataset.theme = night > 0.44 ? 'night' : 'day';
+  scrollPass.uniforms.uCyber.value = cb;
+  document.body.dataset.theme = (night > 0.44 || cb > 0.55) ? 'night' : 'day';
 
   // 丁达尔体积光束：晨光(0.24..0.44)、夕照(0.65..0.81)与晓雾时尤为通透，雨雪与深夜自动隐去
   const goldenTime = Math.max(
@@ -1055,13 +1150,14 @@ scrollPass.uniforms.tLensMap.value = lensRT.texture;
 composer.addPass(scrollPass);
 composer.addPass(new OutputPass());
 
-/* ───────── 千年四代镜头章节与 13 处时代画眼考据 ───────── */
+/* ───────── 千年五代镜头章节与 20 处时代画眼考据 ───────── */
 const CHAPTERS = {
-  all:  { name: '全卷总览 · 千年汴河', x: 80,   y: 18.0, z: -14, az: 0.02,  el: 0.27, dist: 590 },
+  all:  { name: '全卷总览 · 千年汴河', x: 176,  y: 22.0, z: -14, az: 0.02,  el: 0.27, dist: 760 },
   song: { name: '壹 · 北宋宣和虹桥',   x: -137, y: 2.8,  z: -0.5,az: 0.44,  el: 0.31, dist: 43  },
   rep:  { name: '贰 · 清末民国骑楼',   x: -41,  y: 5.8,  z: -8,  az: 0.22,  el: 0.28, dist: 64  },
   '80s':{ name: '叁 · 八十年代街景',   x: 58,   y: 5.8,  z: -8,  az: 0.18,  el: 0.29, dist: 68  },
   mod:  { name: '肆 · 当代华夏天际',   x: 244,  y: 24.0, z: -12, az: -0.16, el: 0.17, dist: 236 },
+  cyber:{ name: '伍 · 赛博未来 2099',  x: 468,  y: 20.0, z: -10, az: -0.18, el: 0.19, dist: 162 },
 };
 
 const HOTSPOTS = [
@@ -1099,6 +1195,12 @@ const HOTSPOTS = [
     b: '双内倾斜巨塔与顶部 90° L 型巨型悬挑空中连桥构成标志性雕塑轮廓，身后 82 米上海中心螺旋超塔直冲云霄，复兴号高铁从下方高架呼啸而过。' },
   { id: 'nest', p: [344, 18.0, -34.0], tag: '鸟巢 · 华夏体育场', t: '国家体育场「鸟巢」与江畔烟花', src: '当代建筑奇观',
     b: '交错编织的马鞍形巨钢网架怀抱中国红内碗看台，入夜江畔大型烟花秀在鸟巢与东方明珠天际璀璨绽放。' },
+  { id: 'cyber_gate', p: [372, 11.5, -13.6], tag: '2099 · 赛博时空门', t: '2099 时空霓虹光门', src: '当代 → 赛博未来边界',
+    b: '穿过青红双色等离子光门，汴河两岸从 2020s 滨水天际丝滑跃迁至 2099 霓虹不夜城，空气与水面随之化作电光蓝紫。' },
+  { id: 'cyber_bridge', p: [456, 12.5, 0.0], tag: '量子三环光桥', t: '量子光桥 · 浮空车流与全息锦鲤', src: '2099 赛博汴京',
+    b: '三道倾角交错的巨型青红等离子光环飞跨未来汴河，多高度浮空赛博飞车与双尾巨型全息锦鲤在桥畔凌空穿梭。' },
+  { id: 'cyber_pagoda', p: [492, 42.0, -34.0], tag: '赛博天穹塔', t: '赛博天穹塔 · 全息飞檐巨构', src: '新中式赛博地标',
+    b: '68 米八角全息飞檐未来巨塔高耸霓虹天际，顶冠双星环流转不息，与上游千年之前的北宋灵感铁塔、当代东方明珠隔时空遥望。' },
 ];
 
 const pinsEl = document.getElementById('pins');
@@ -1135,17 +1237,41 @@ function eraKeyOfX(x) {
   if (x < -90) return 'song';
   if (x < 10) return 'rep';
   if (x < 110) return '80s';
-  return 'mod';
+  if (x < 370) return 'mod';
+  return 'cyber';
+}
+
+/* ───────── 丝滑电影级五次多项式运镜曲线（彻底告别生硬瞬移与拖拽感！） ───────── */
+let camFlight = null;
+function cancelCameraFlight() { camFlight = null; }
+function startCameraFlight(dest, durOverride) {
+  const dx = dest.x - camTarget.x, dy = dest.y - camTarget.y, dz = dest.z - camTarget.z;
+  const travel = Math.hypot(dx, dy, dz);
+  const dur = durOverride ?? THREE.MathUtils.clamp(0.95 + travel * 0.0042, 1.05, 2.35);
+  // 跨时代远距穿梭时，中段轻微拉高俯瞰形成优雅抛物线弧度，落地再轻柔推近！
+  const arcPull = travel > 55 ? Math.min(72, travel * 0.16) : 0;
+  const arcLift = travel > 55 ? Math.min(10, travel * 0.025) : 0;
+  // 最短角差避免方位角绕大圈
+  let dAz = ((dest.az - camAz + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (dAz < -Math.PI) dAz += Math.PI * 2;
+  camFlight = {
+    t: 0, dur,
+    from: { x: camTarget.x, y: camTarget.y, z: camTarget.z, az: camAz, el: camEl, dist: camDist },
+    to:   { x: dest.x, y: dest.y, z: dest.z, az: camAz + dAz, el: dest.el, dist: dest.dist },
+    arcPull, arcLift,
+  };
+  tPos.set(dest.x, dest.y, dest.z);
+  tAz = camAz + dAz; tEl = dest.el; tDist = dest.dist;
 }
 
 function flyToChapter(key, silent = false) {
   const ch = CHAPTERS[key];
   if (!ch) return;
+  if (viewMode === 'qinggong') exitQinggong();
   overviewMode = key === 'all';
   viewMode = 'scroll';
   syncViewButtons();
-  tPos.set(ch.x, ch.y, ch.z);
-  tAz = ch.az; tEl = ch.el; tDist = ch.dist;
+  startCameraFlight(ch);
   document.querySelectorAll('#chapList .chap-btn').forEach(b => b.classList.toggle('active', b.dataset.chap === String(key)));
   document.getElementById('chapterBadge').textContent = ch.name;
   if (!silent) showToast(ch.name);
@@ -1171,9 +1297,12 @@ function openCard(i) {
   cardEl.classList.add('show');
   HOTSPOTS.forEach((s, idx) => s.el.classList.toggle('active', idx === i));
   viewMode = 'scroll'; syncViewButtons();
-  tPos.set(h.p[0], Math.max(2.2, h.p[1] - 2.4), h.p[2]);
-  tDist = (h.id === 'pearl' || h.id === 'canton' || h.id === 'cctv') ? 98 : h.id === 'nest' ? 78 : h.id === 'ultraman' ? 84 : h.id === 'wuxia' ? 17 : (h.id === 'pavilion' || h.id === 'pagoda') ? 66 : 38;
-  tEl = 0.28;
+  const spotDist = (h.id === 'pearl' || h.id === 'canton' || h.id === 'cctv' || h.id === 'cyber_pagoda') ? 98
+    : (h.id === 'nest' || h.id === 'cyber_bridge') ? 78
+    : h.id === 'ultraman' ? 84
+    : h.id === 'wuxia' ? 17
+    : (h.id === 'pavilion' || h.id === 'pagoda' || h.id === 'cyber_gate') ? 62 : 38;
+  startCameraFlight({ x: h.p[0], y: Math.max(2.2, h.p[1] - 2.4), z: h.p[2], az: camAz, el: 0.26, dist: spotDist });
 }
 function closeCard() {
   activeSpot = -1; cardEl.classList.remove('show');
@@ -1352,6 +1481,7 @@ function getCurrentPoem() {
   else if (weather === 'rain') auto = { line: '沾衣欲湿杏花雨，吹面不寒杨柳风', meta: '烟雨汴河 · 细雨微澜' };
   else if (currentNight > 0.55) auto = { line: '东风夜放花千树，更吹落、星如雨', meta: '上元灯火 · 不夜长河' };
   else if (tod > 0.68 && tod <= 0.82) auto = { line: '落霞与孤鹜齐飞，秋水共长天一色', meta: '汴水夕照 · 晚渡归舟' };
+  else if (activeEraKey === 'cyber') auto = { line: '星河垂落霓虹海，一梦千年入未来', meta: '赛博汴京 · 2099 全息天际' };
   else if (activeEraKey === 'mod') auto = { line: '千年长河奔涌，星汉照临新洲', meta: '当代滨水 · 飞虹云桥' };
   else if (activeEraKey === 'rep') auto = { line: '霓虹骑楼灯初上，一声叮当渡旧年', meta: '近代风华 · 钟楼铁桥' };
   else auto = { line: '一川烟草，满城风絮，梅子黄时雨', meta: '清明上河 · 宣和遗韵' };
@@ -1482,9 +1612,12 @@ function focusStory(id, instant = false) {
   overviewMode = false;
   camera.fov = 24; camera.updateProjectionMatrix();
   const c = st.cam;
-  tPos.set(c.x, c.y, c.z); tAz = c.az; tEl = c.el; tDist = c.dist;
   if (instant) {
+    cancelCameraFlight();
+    tPos.set(c.x, c.y, c.z); tAz = c.az; tEl = c.el; tDist = c.dist;
     camTarget.copy(tPos); camAz = tAz; camEl = tEl; camDist = tDist;
+  } else {
+    startCameraFlight(c);
   }
   if (typeof st.idealTod === 'number') {
     tod = st.idealTod; playing = false;
@@ -1506,13 +1639,14 @@ microStories.STORY_VIGNETTES.forEach(st => {
   storyListEl.appendChild(btn);
 });
 
-/* ───────── 滚轮叙事穿行千年轨道（Awwwards 级单手滚轮丝滑穿行四代与晨昏） ───────── */
+/* ───────── 滚轮叙事穿行千年轨道（Awwwards 级单手滚轮丝滑穿行五代与晨昏） ───────── */
 const SCROLL_RAIL = [
   { u: 0.00, x: -144, y: 2.8,  z: -0.5, az:  0.44, el: 0.30, dist: 38,  tod: 0.34 },
-  { u: 0.22, x: -92,  y: 4.5,  z: -6.0, az:  0.30, el: 0.28, dist: 46,  tod: 0.46 },
-  { u: 0.46, x: -42,  y: 6.2,  z: -9.0, az:  0.20, el: 0.26, dist: 56,  tod: 0.74 },
-  { u: 0.70, x:  56,  y: 5.5,  z: -6.0, az:  0.16, el: 0.28, dist: 60,  tod: 0.84 },
-  { u: 1.00, x:  214, y: 20.0, z: -8.0, az: -0.24, el: 0.19, dist: 128, tod: 0.91 },
+  { u: 0.18, x: -92,  y: 4.5,  z: -6.0, az:  0.30, el: 0.28, dist: 46,  tod: 0.44 },
+  { u: 0.36, x: -42,  y: 6.2,  z: -9.0, az:  0.20, el: 0.26, dist: 56,  tod: 0.68 },
+  { u: 0.56, x:  56,  y: 5.5,  z: -6.0, az:  0.16, el: 0.28, dist: 60,  tod: 0.78 },
+  { u: 0.78, x:  232, y: 20.0, z: -8.0, az: -0.20, el: 0.19, dist: 132, tod: 0.86 },
+  { u: 1.00, x:  468, y: 20.0, z: -10.0,az: -0.18, el: 0.19, dist: 152, tod: 0.92 },
 ];
 let scrollStoryMode = false, railTarget = 0, railNow = 0;
 const scrollStoryBtn = document.getElementById('scrollStoryBtn');
@@ -1536,7 +1670,7 @@ scrollStoryBtn?.addEventListener('click', () => {
   if (scrollStoryMode) {
     overviewMode = false; viewMode = 'scroll'; syncViewButtons();
     camera.fov = 24; camera.updateProjectionMatrix();
-    railTarget = railNow = THREE.MathUtils.clamp((camTarget.x + 144) / 302, 0, 1);
+    railTarget = railNow = THREE.MathUtils.clamp((camTarget.x + 144) / 612, 0, 1);
     showToast('已开启滚轮叙事：拨动滚轮顺千年汴河丝滑穿行');
   } else {
     showToast('已恢复滚轮缩放景别');
@@ -1555,6 +1689,7 @@ function hideHintNow() {
 
 canvas.addEventListener('pointerdown', (e) => {
   if (introOpen) return;
+  cancelCameraFlight();
   hideHintNow();
   closeCurateDrawer();
   activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1590,7 +1725,7 @@ canvas.addEventListener('pointermove', (e) => {
     const dx = midX - prevPinchMidX, dy = midY - prevPinchMidY;
     const sc = camDist * 0.0016;
     const cosA = Math.cos(camAz), sinA = Math.sin(camAz);
-    tPos.x = Math.max(-205, Math.min(348, tPos.x - (dx * cosA + dy * sinA) * sc));
+    tPos.x = Math.max(-205, Math.min(555, tPos.x - (dx * cosA + dy * sinA) * sc));
     tPos.z = Math.max(-52, Math.min(44, tPos.z - (-dx * sinA + dy * cosA) * sc));
     prevPinchDist = dist; prevPinchMidX = midX; prevPinchMidY = midY;
     return;
@@ -1606,7 +1741,7 @@ canvas.addEventListener('pointermove', (e) => {
     overviewMode = false;
     const sc = camDist * 0.0014;
     const cosA = Math.cos(camAz), sinA = Math.sin(camAz);
-    tPos.x = Math.max(-205, Math.min(348, tPos.x - (dx * cosA + dy * sinA) * sc));
+    tPos.x = Math.max(-205, Math.min(555, tPos.x - (dx * cosA + dy * sinA) * sc));
     tPos.z = Math.max(-52, Math.min(44, tPos.z - (-dx * sinA + dy * cosA) * sc));
   } else {
     tAz -= dx * 0.0048;
@@ -1653,7 +1788,8 @@ function endDrag(e) {
     if (ndcPt.y > 0.12) {
       const pt = new THREE.Vector3();
       raycaster.ray.at(Math.min(82, camDist * 0.92), pt);
-      if (currentNight > 0.30 || eraKeyOfX(camTarget.x) === 'mod') {
+      const ekClick = eraKeyOfX(camTarget.x);
+      if (currentNight > 0.30 || ekClick === 'mod' || ekClick === 'cyber') {
         spectacles.launchFirework(pt.x, Math.max(22, pt.y), pt.z, true);
         showToast('已在天际绽放一朵定制中式烟花！');
       } else {
@@ -1669,13 +1805,14 @@ canvas.addEventListener('pointercancel', endDrag);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', (e) => {
   if (introOpen || viewMode === 'qinggong') return;
+  cancelCameraFlight();
   hideHintNow();
   e.preventDefault();
   overviewMode = false;
   if (scrollStoryMode) {
     railTarget = THREE.MathUtils.clamp(railTarget + e.deltaY * 0.00038, 0, 1);
   } else {
-    tDist = Math.max(16, Math.min(640, tDist * Math.exp(e.deltaY * 0.001)));
+    tDist = Math.max(16, Math.min(820, tDist * Math.exp(e.deltaY * 0.001)));
   }
 }, { passive: false });
 
@@ -1772,11 +1909,12 @@ function getFpFloorY(x, z) {
     return THREE.MathUtils.lerp(GROUND_Y, edgeY, rampK);
   }
 
-  // 2. 民国钢桁架桥 (x=-40) / 80s人民大桥 (x=60) / 当代斜拉云桥 (x=158) 桥面与引坡
+  // 2. 民国钢桁架桥 (x=-40) / 80s人民大桥 (x=60) / 当代斜拉云桥 (x=158) / 赛博量子光桥 (x=456) 桥面与引坡
   const flatBridges = [
     { cx: -40, hw: 2.85, hs: 9.3, ramp: 2.3, top: GROUND_Y + 1.58 },
     { cx:  60, hw: 3.15, hs: 9.3, ramp: 2.3, top: GROUND_Y + 1.44 },
     { cx: 158, hw: 3.25, hs: 9.5, ramp: 2.4, top: GROUND_Y + 1.70 },
+    { cx: 456, hw: 3.25, hs: 9.8, ramp: 2.6, top: GROUND_Y + 1.84 },
   ];
   for (const b of flatBridges) {
     if (Math.abs(x - b.cx) <= b.hw && Math.abs(z) <= b.hs + b.ramp) {
@@ -1811,7 +1949,7 @@ function enterQinggong(startX, startZ) {
   document.body.classList.add('fp-mode');
   qinggongBtn?.classList.add('active');
   camera.fov = 52; camera.updateProjectionMatrix();
-  const sx = startX ?? THREE.MathUtils.clamp(camTarget.x, -195, 345);
+  const sx = startX ?? THREE.MathUtils.clamp(camTarget.x, -195, 550);
   const sz = startZ ?? -12.4;
   fpPos.set(sx, getFpFloorY(sx, sz), sz);
   fpVelY = 0; fpJumps = 0;
@@ -1824,7 +1962,7 @@ function exitQinggong() {
   document.body.classList.remove('fp-mode');
   qinggongBtn?.classList.remove('active');
   camera.fov = 24; camera.updateProjectionMatrix();
-  tPos.set(THREE.MathUtils.clamp(fpPos.x, -195, 345), 3.6, THREE.MathUtils.clamp(fpPos.z, -44, 38));
+  tPos.set(THREE.MathUtils.clamp(fpPos.x, -195, 550), 3.6, THREE.MathUtils.clamp(fpPos.z, -44, 38));
   tDist = 48; tEl = 0.28;
   showToast('已退回长卷游览视角');
 }
@@ -2012,17 +2150,18 @@ function tick() {
 
   if (!introOpen && viewMode !== 'qinggong') {
     const spd = 28 * dt;
-    if (keysDown.has('a') || keysDown.has('arrowleft'))  tPos.x = Math.max(-205, tPos.x - spd);
-    if (keysDown.has('d') || keysDown.has('arrowright')) tPos.x = Math.min(348,  tPos.x + spd);
-    if (keysDown.has('w') || keysDown.has('arrowup'))    tPos.z = Math.max(-52,  tPos.z - spd * 0.6);
-    if (keysDown.has('s') || keysDown.has('arrowdown'))  tPos.z = Math.min(44,   tPos.z + spd * 0.6);
+    if (keysDown.has('a') || keysDown.has('arrowleft'))  { cancelCameraFlight(); tPos.x = Math.max(-205, tPos.x - spd); }
+    if (keysDown.has('d') || keysDown.has('arrowright')) { cancelCameraFlight(); tPos.x = Math.min(555,  tPos.x + spd); }
+    if (keysDown.has('w') || keysDown.has('arrowup'))    { cancelCameraFlight(); tPos.z = Math.max(-52,  tPos.z - spd * 0.6); }
+    if (keysDown.has('s') || keysDown.has('arrowdown'))  { cancelCameraFlight(); tPos.z = Math.min(44,   tPos.z + spd * 0.6); }
   }
   if (introOpen) {
     tAz = INTRO_CAM.az + Math.sin(t * 0.14) * 0.06;
     tPos.x = INTRO_CAM.x + Math.sin(t * 0.11) * 1.8;
   } else if (viewMode === 'cruise') {
-    tPos.x += dt * 7.6;
-    if (tPos.x > 342) tPos.x = -182;
+    cancelCameraFlight();
+    tPos.x += dt * 9.2;
+    if (tPos.x > 548) tPos.x = -182;
     tAz = 0.14 + Math.sin(t * 0.10) * 0.08;
   }
 
@@ -2043,7 +2182,7 @@ function tick() {
     if (keysDown.has('s') || keysDown.has('arrowdown'))  { nx -= fwdX * walkSpd; nz -= fwdZ * walkSpd; }
     if (keysDown.has('d') || keysDown.has('arrowright')) { nx += rgtX * walkSpd; nz += rgtZ * walkSpd; }
     if (keysDown.has('a') || keysDown.has('arrowleft'))  { nx -= rgtX * walkSpd; nz -= rgtZ * walkSpd; }
-    nx = THREE.MathUtils.clamp(nx, -202, 355);
+    nx = THREE.MathUtils.clamp(nx, -202, 558);
     nz = THREE.MathUtils.clamp(nz, -46, 38);
 
     // 墙体防穿模：若目标位置地面高出当前脚底 > 1.6m（建筑高墙而非桥面引坡），阻挡水平穿墙（按空格轻功可跃上屋顶！）
@@ -2075,17 +2214,35 @@ function tick() {
     );
     camera.lookAt(camTarget);
   } else if (!introOpen && viewMode === 'boat') {
-    boatPovX += dt * 4.6;
-    if (boatPovX > 346) boatPovX = -190;
+    boatPovX += dt * 5.2;
+    if (boatPovX > 550) boatPovX = -190;
     const swayZ = Math.sin(t * 0.55) * 0.9;
     const bobY = 1.68 + Math.sin(t * 1.55) * 0.07;
     camera.position.set(boatPovX, bobY, swayZ);
     camTarget.set(boatPovX + 26, 2.8 + Math.cos(t * 0.45) * 0.35, swayZ * 0.4);
     camera.lookAt(camTarget);
   } else {
-    const damp = Math.min(1, dt * 5.2);
-    camAz += (tAz - camAz) * damp; camEl += (tEl - camEl) * damp; camDist += (tDist - camDist) * damp;
-    camTarget.lerp(tPos, damp);
+    if (camFlight) {
+      camFlight.t += dt;
+      const u = Math.min(1, camFlight.t / camFlight.dur);
+      // 五次 Smootherstep：起步如丝、中段优雅拉升掠过长河、落地极柔无顿挫！
+      const s = u * u * u * (u * (u * 6 - 15) + 10);
+      const arc = Math.sin(u * Math.PI);
+      const f = camFlight.from, dst = camFlight.to;
+      camTarget.set(
+        THREE.MathUtils.lerp(f.x, dst.x, s),
+        THREE.MathUtils.lerp(f.y, dst.y, s) + arc * camFlight.arcLift,
+        THREE.MathUtils.lerp(f.z, dst.z, s)
+      );
+      camAz = THREE.MathUtils.lerp(f.az, dst.az, s);
+      camEl = THREE.MathUtils.lerp(f.el, dst.el, s) + arc * (camFlight.arcPull > 10 ? 0.06 : 0);
+      camDist = THREE.MathUtils.lerp(f.dist, dst.dist, s) + arc * camFlight.arcPull;
+      if (u >= 1) camFlight = null;
+    } else {
+      const damp = Math.min(1, dt * 5.6);
+      camAz += (tAz - camAz) * damp; camEl += (tEl - camEl) * damp; camDist += (tDist - camDist) * damp;
+      camTarget.lerp(tPos, damp);
+    }
 
     const ce = Math.cos(camEl), se = Math.sin(camEl);
     camera.position.set(
@@ -2121,7 +2278,7 @@ function tick() {
   const umbEase = umbrellaAmt * umbrellaAmt * (3 - 2 * umbrellaAmt);
 
   // 自动识别当前镜头所处时代（全景模式时保持“全卷总览”）
-  if (!introOpen && !overviewMode && camDist < 170) {
+  if (!introOpen && !overviewMode && camDist < 340) {
     const ek = eraKeyOfX(camTarget.x);
     if (ek !== activeEraKey) {
       activeEraKey = ek;
@@ -2130,8 +2287,14 @@ function tick() {
     }
   }
 
+  // 按镜头横坐标 X 连续丝滑计算赛博未来氛围权重（x = 340 → 415 无级渐入，告别硬切！）
+  const cyberGoal = overviewMode ? 0 : THREE.MathUtils.smoothstep(camTarget.x, 336, 412);
+  const prevCyber = cyberBlend;
+  cyberBlend += (cyberGoal - cyberBlend) * Math.min(1, dt * 3.8);
+  if (Math.abs(cyberBlend - cyberGoal) < 0.0005) cyberBlend = cyberGoal;
+
   if (playing && !scrubbing) tod = (tod + dt / 180) % 1;
-  if (Math.abs(tod - lastEnvTod) > 0.0002 || weather !== lastEnvWeather || Math.abs(SNOW_UNIFORM.value - lastEnvSnow) > 0.005) {
+  if (Math.abs(tod - lastEnvTod) > 0.0002 || weather !== lastEnvWeather || Math.abs(SNOW_UNIFORM.value - lastEnvSnow) > 0.005 || Math.abs(cyberBlend - prevCyber) > 0.0004) {
     lastEnvTod = tod; lastEnvWeather = weather; lastEnvSnow = SNOW_UNIFORM.value;
     applyTimeAndWeather(tod);
     syncTimeUI();
@@ -2270,9 +2433,10 @@ function tick() {
     snowGeo.attributes.position.needsUpdate = true;
   } else if (snowMat.opacity > 0) snowMat.opacity = Math.max(0, snowMat.opacity - dt * 1.6);
 
-  // 清明春晴飘飞桃花瓣
-  const petalTarget = (weather === 'clear' && currentNight < 0.4) ? 0.62 : 0;
-  petalMat.opacity += (petalTarget - petalMat.opacity) * Math.min(1, dt * 1.5);
+  // 清明春晴飘飞桃花瓣（仅限历史古韵段 x < 120，进入现代与赛博未来丝滑淡出）
+  const histFactor = 1.0 - THREE.MathUtils.smoothstep(camTarget.x, 95, 145);
+  const petalTarget = (weather === 'clear' && currentNight < 0.4) ? 0.62 * histFactor : 0;
+  petalMat.opacity += (petalTarget - petalMat.opacity) * Math.min(1, dt * 1.8);
   if (petalMat.opacity > 0.02) {
     petalPoints.position.set(camTarget.x, 0, camTarget.z);
     const pa = petalGeo.attributes.position.array;
@@ -2284,18 +2448,26 @@ function tick() {
     petalGeo.attributes.position.needsUpdate = true;
   }
 
-  // 民国小火轮 & 当代观光游船
+  // 民国小火轮 & 当代观光游船 & 现代滨江游艇
   steamFerry.position.x += dt * 1.25;
   if (steamFerry.position.x > 4) steamFerry.position.x = -82;
   steamFerry.position.y = 0.08 + Math.sin(t * 1.4) * 0.04;
   modernCruise.position.x -= dt * 1.45;
   if (modernCruise.position.x < 118) modernCruise.position.x = 182;
   modernCruise.position.y = 0.08 + Math.cos(t * 1.3) * 0.04;
+  for (const yt of modernYachts) {
+    yt.x += yt.dir * yt.speed * dt;
+    if (yt.x > yt.maxX) yt.x = yt.minX;
+    if (yt.x < yt.minX) yt.x = yt.maxX;
+    yt.mesh.position.x = yt.x;
+    yt.mesh.position.y = 0.06 + Math.sin(t * 1.8 + yt.phase) * 0.035;
+  }
 
-  // 漂浮荷花河灯 & 升空孔明灯 & 点水涟漪 & 白鹭掠水
+  // 漂浮荷花河灯（常驻仅限历史段 -205..+106）& 升空孔明灯 & 点水涟漪 & 白鹭掠水
   for (const rl of riverLanterns) {
     rl.x += rl.speed * dt;
-    if (rl.x > 282) rl.x = -205;
+    if (!rl.userSpawn && rl.x > 106) rl.x = -205;
+    else if (rl.x > 560) rl.x = -205;
     rl.mesh.position.set(rl.x, 0.08 + Math.sin(t * 2.1 + rl.phase) * 0.03, rl.z + Math.sin(t * 0.6 + rl.phase) * 0.15);
     rl.mesh.rotation.y += dt * 0.35;
     rl.mesh.visible = rl.userSpawn || currentNight > 0.25 || weather === 'snow';
@@ -2340,9 +2512,10 @@ function tick() {
     eg.wl.rotation.x = fl; eg.wr.rotation.x = -fl;
   }
 
-  // 四代「画中戏」微剧情 + 时代奇观/火车/烟花/寻宝逐帧更新
+  // 五代「画中戏」微剧情 + 时代奇观/火车/烟花/寻宝 + 赛博未来全息锦鲤与浮空车流逐帧更新
   microStories.update(t, dt, { tod, night: currentNight, weather });
   spectacles.update(t, dt, { tod, night: currentNight, weather });
+  cyberpunkEra.update(t, dt, currentNight, cyberBlend);
 
   // 2D 考据签投影（行舟/听雨/轻功/展厅/时空镜沉浸视角下自动隐藏，绝不遮挡画面）
   const hidePins = introOpen || lensOn || exhibition.isActive() || viewMode === 'boat' || viewMode === 'pavilion' || viewMode === 'qinggong' || document.body.classList.contains('zen-mode') || document.body.classList.contains('studio-open');
@@ -2393,11 +2566,11 @@ function tick() {
 
   // 「千年时空之镜」离屏平行时空渲染（与水面倒影奇偶交错，杜绝同帧三重场景渲染）
   if (lensRadNow > 0.005 && (frameIdx <= 4 || frameIdx % 2 === 1)) {
-    const eraCenters = { song: -142, rep: -40, '80s': 60, mod: 218 };
+    const eraCenters = { song: -142, rep: -40, '80s': 60, mod: 218, cyber: 468 };
     const curEra = eraKeyOfX(camTarget.x);
     const shiftX = curEra === 'song'
       ? (eraCenters.mod - eraCenters.song)   // 北宋 → 遥望 2026 东方明珠与华夏天际
-      : (eraCenters.song - eraCenters[curEra]); // 民国/80s/当代 → 透视 1104 北宋宣和
+      : (eraCenters.song - eraCenters[curEra]); // 民国/80s/当代/赛博 → 透视 1104 北宋宣和
     lensCam.fov = camera.fov;
     lensCam.aspect = camera.aspect;
     lensCam.near = camera.near;
@@ -2482,11 +2655,14 @@ window.__scene = {
   closeStudio() { document.body.classList.remove('studio-open'); },
   goChapter(k) { camera.fov = 24; camera.updateProjectionMatrix(); flyToChapter(k, true); },
   setCam(x, y, z, az = 0.2, el = 0.24, dist = 28) {
+    cancelCameraFlight();
     viewMode = 'scroll'; syncViewButtons();
     camera.fov = 24; camera.updateProjectionMatrix();
     camTarget.set(x, y, z); tPos.set(x, y, z);
     camAz = tAz = az; camEl = tEl = el;
     camDist = tDist = Math.max(8, dist);
+    cyberBlend = overviewMode ? 0 : THREE.MathUtils.smoothstep(camTarget.x, 336, 412);
+    applyTimeAndWeather(tod);
   },
   focusStory(id) { focusStory(id, true); },
   toggleStories(v) { storyDrawer.classList.toggle('open', v); storyBtn.classList.toggle('active', v); },

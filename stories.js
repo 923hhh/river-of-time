@@ -2077,6 +2077,12 @@ export function buildMicroStories(scene, env) {
       cam: { x: 205.0, y: 15.0, z: -4.0, az: -0.14, el: 0.13, dist: 84 },
       idealTod: 0.89,
     },
+    {
+      id: 'cyber2099', era: '赛博 · 2099', title: '赛博天穹塔 · 全息锦鲤与浮空车流',
+      sub: '穿过 2099 霓虹光门，双尾全息巨鲤凌空游弋量子光桥，浮空飞车穿梭全息飞檐巨塔',
+      cam: { x: 468.0, y: 20.0, z: -10.0, az: -0.18, el: 0.19, dist: 148 },
+      idealTod: 0.92,
+    },
   ];
 
   return {
