@@ -967,7 +967,7 @@ export function buildMicroStories(scene, env) {
    * ============================================================================ */
   {
     const battleRoot = new THREE.Group();
-    battleRoot.position.set(206.5, 0.08, 0.0);
+    battleRoot.position.set(203.0, 0.08, 0.0);
     scene.add(battleRoot);
 
     /* ── 1. 精雕「光之巨人 · 奥特曼」（高 ~20.5m，银红紫战甲 + 发光双目 + 胸口计时器 + 关节可动） ── */
@@ -1400,7 +1400,7 @@ export function buildMicroStories(scene, env) {
         uLegL.rotation.set(-0.36, 0, 0); uLegR.rotation.set(0.36, 0, 0);
 
         if (firing) {
-          const shieldX = ux + 5.65;
+          const shieldX = ux + 7.65;
           const mouthX = kx - 4.4;
           const span = Math.max(1.2, mouthX - shieldX);
           breathGroup.visible = true;
@@ -1420,10 +1420,9 @@ export function buildMicroStories(scene, env) {
           battleLight.intensity = 34;
         }
       } else if (p < 6.4) {
-        /* ── Phase 2 (3.4–6.4s)：沉拳蓄力 → 疾步爆冲重拳 → 0.28s 命中顿帧 → 怪兽惨嚎后仰 + 利爪反劈 ── */
+        /* ── Phase 2 (3.4–6.4s)：沉拳蓄力 → 疾步爆冲重拳（精准止于下颚表面零穿模）→ 0.33s 顿帧 ── */
         const q = p - 3.4;
         if (q < 0.65) {
-          // 蓄力压身，右拳大幅后拉，左臂前探测距
           const c = easeInOut(q / 0.65);
           ux = -10.4 + c * 1.0;
           uBody.position.y = 8.45;
@@ -1432,10 +1431,9 @@ export function buildMicroStories(scene, env) {
           uArmR.rotation.set(0.65 * c, -0.35, 0.45); uArmR.userData.elbow.rotation.set(-1.35, 0, 0);
           uArmL.rotation.set(-1.38, 0.22, -0.2); uArmL.userData.elbow.rotation.set(-0.45, 0, 0);
         } else if (q < 1.05) {
-          // 爆发突进！0.4s 内闪电跨步轰出重直拳
           const s = easeOut((q - 0.65) / 0.4);
-          ux = -9.4 + s * 10.6;
-          kx = 9.5 - s * 1.4;
+          ux = -9.4 + s * 7.8; // 止于 ux = -1.6，距 kx = 9.0 共 10.6m，重拳刚好砸在怪兽下颚外沿零穿模！
+          kx = 9.5 - s * 0.5;
           uBody.position.y = 8.65;
           uBody.rotation.set(0.35, -0.52 + s * 1.05, 0);
           uHead.rotation.set(-0.22, 0.52 - s * 1.05, 0);
@@ -1443,10 +1441,9 @@ export function buildMicroStories(scene, env) {
           uArmL.rotation.set(0.55, 0.25, -0.38); uArmL.userData.elbow.rotation.set(-1.15, 0, 0);
           uLegL.rotation.set(-0.48, 0, 0); uLegR.rotation.set(0.45, 0, 0);
         } else if (q < 1.38) {
-          // 0.33s 黄金命中顿帧（Hit-Stop）：双拳嵌击怪兽下颚，冲击波炸裂！
           const hu = (q - 1.05) / 0.33;
-          ux = 1.2;
-          kx = 8.1 + hu * 0.4;
+          ux = -1.6;
+          kx = 9.0 + hu * 0.5;
           uBody.position.y = 8.65;
           uBody.rotation.set(0.35, 0.53, 0);
           uHead.rotation.set(-0.22, -0.53, 0);
@@ -1455,75 +1452,70 @@ export function buildMicroStories(scene, env) {
           kBody.rotation.set(-0.28, 0.25, 0);
           kHead.rotation.set(-0.55, 0.32, 0);
           kJaw.rotation.x = 0.65;
-          setSparkBurst(4.6, 14.8, 0.3, hu, 6.2, '#ffe888');
+          setSparkBurst(4.5, 14.8, 0.3, hu, 6.2, '#ffe888');
           battleLight.color.set('#ffcf5c');
-          battleLight.position.set(4.6, 14.8, 4.0);
+          battleLight.position.set(4.5, 14.8, 4.0);
           battleLight.intensity = 42 * (1 - hu * 0.5);
         } else if (q < 2.2) {
-          // 怪兽受重创踉跄后退，随即暴怒挥动巨爪猛劈逼退奥特曼
           const r = easeInOut((q - 1.38) / 0.82);
-          kx = 8.5 + Math.sin(r * Math.PI) * 2.2;
-          ux = 1.2 - r * 7.8;
+          kx = 9.5 + Math.sin(r * Math.PI) * 1.8;
+          ux = -1.6 - r * 5.6;
           kBody.rotation.set(-0.28 * (1 - r) + 0.24 * r, 0, 0);
           kHead.rotation.set(-0.55 * (1 - r), 0, 0);
           kArmR.rotation.set(-1.85 + r * 2.1, 0, 0.45);
           kJaw.rotation.x = 0.62;
-          // 奥特曼交叉双臂格挡后撤滑步
           uBody.position.y = 8.6;
           uBody.rotation.set(0.24, 0, 0);
           uArmL.rotation.set(-1.35, 0.55, -0.4); uArmL.userData.elbow.rotation.set(-1.25, 0, 0);
           uArmR.rotation.set(-1.35, -0.55, 0.4); uArmR.userData.elbow.rotation.set(-1.25, 0, 0);
         } else {
-          // 稳住身形拉开距离，为飞踢蓄力
           const b = easeOut((q - 2.2) / 0.8);
-          ux = -6.6 - b * 3.4;
-          kx = 8.5 + b * 1.4;
+          ux = -7.2 - b * 2.8;
+          kx = 9.5 + b * 0.9;
           uBody.position.y = 8.2;
         }
       } else if (p < 9.2) {
-        /* ── Phase 3 (6.4–9.2s)：经典硬核「奥特飞踢」凌空俯冲破防！ ── */
+        /* ── Phase 3 (6.4–9.2s)：经典硬核「奥特飞踢」（脚底精准蹬中怪兽护胸零穿模 + 凌空稳落不入水） ── */
         const kq = p - 6.4;
         if (kq < 0.45) {
-          // 深度下蹲蓄力起跳
           const c = easeInOut(kq / 0.45);
           ux = -10.0;
           uBody.position.y = 8.95 - c * 1.65;
           uBody.rotation.set(0.42 * c, 0, 0);
           uLegL.rotation.set(-0.55 * c, 0, 0); uLegR.rotation.set(0.55 * c, 0, 0);
         } else if (kq < 1.15) {
-          // 凌空跃起 6.8m 水平飞踢直刺怪兽胸口！
           const f = easeOut((kq - 0.45) / 0.7);
-          ux = -10.0 + f * 12.2;
-          uy = Math.sin(f * Math.PI * 0.78) * 6.8;
-          ultra.rotation.set(0, Math.PI / 2, 1.18 * Math.min(1, f * 1.5)); // 凌空斜俯冲飞踢姿态！
+          ux = -10.0 + f * 7.6; // 止于 ux = -2.4，距 kx = 10.4 共 12.8m，飞踢靴底精准踹在胸甲外缘！
+          uy = Math.sin(f * Math.PI * 0.75) * 6.8;
+          ultra.rotation.set(0, Math.PI / 2, 1.08 * Math.min(1, f * 1.5));
           uBody.rotation.set(0.05, 0, 0);
-          uLegR.rotation.set(-1.42, 0, 0); // 右腿如利剑般绷直前踢
-          uLegL.rotation.set(0.58, 0, 0);  // 左腿后收蓄势
+          uLegR.rotation.set(-1.32, 0, 0);
+          uLegL.rotation.set(0.55, 0, 0);
           uArmL.rotation.set(0.85, 0, -0.65); uArmR.rotation.set(0.85, 0, 0.65);
         } else if (kq < 1.52) {
-          // 飞踢命中怪兽胸膛！0.37s 震撼顿帧 + 爆裂冲击波！
           const hu = (kq - 1.15) / 0.37;
-          ux = 2.2; uy = 4.2;
-          kx = 9.9 + hu * 0.8;
-          ultra.rotation.set(0, Math.PI / 2, 1.18);
-          uLegR.rotation.set(-1.42, 0, 0); uLegL.rotation.set(0.58, 0, 0);
+          ux = -2.4; uy = 4.6;
+          kx = 10.4 + hu * 0.8;
+          ultra.rotation.set(0, Math.PI / 2, 1.08);
+          uLegR.rotation.set(-1.32, 0, 0); uLegL.rotation.set(0.55, 0, 0);
           uArmL.rotation.set(0.85, 0, -0.65); uArmR.rotation.set(0.85, 0, 0.65);
-          kBody.rotation.set(-0.36, 0, 0);
-          kHead.rotation.set(-0.48, 0, 0);
+          kBody.rotation.set(-0.34, 0, 0);
+          kHead.rotation.set(-0.46, 0, 0);
           kArmL.rotation.set(-1.6, 0, -0.5); kArmR.rotation.set(-1.6, 0, 0.5);
-          setSparkBurst(6.4, 13.6, 0.25, hu, 7.2, '#78f2ff');
+          setSparkBurst(6.6, 13.4, 0.25, hu, 7.0, '#78f2ff');
           battleLight.color.set('#6ae8ff');
-          battleLight.position.set(6.4, 13.6, 4.5);
+          battleLight.position.set(6.6, 13.4, 4.5);
           battleLight.intensity = 48 * (1 - hu * 0.4);
         } else {
-          // 干净利落空翻后撤落地扎稳马步，怪兽重创连退 3.5m
+          // 空中收身稳健后跃落地（始终保持头部在水面之上，绝不穿入河面）
           const lf = easeOut((kq - 1.52) / 1.28);
-          ux = 2.2 - lf * 11.8;
-          uy = Math.sin(lf * Math.PI) * 5.2;
-          ultra.rotation.set(0, Math.PI / 2, 1.18 * (1 - lf) - lf * Math.PI * 2); // 后空翻一圈帅气落地！
-          kx = 10.7 + Math.sin(lf * Math.PI * 0.6) * 1.4;
-          kBody.rotation.set(-0.32 * (1 - lf), 0, 0);
-          kHead.rotation.set(-0.42 * (1 - lf), 0, 0);
+          ux = -2.4 - lf * 7.2;
+          uy = (1 - lf) * 4.6 + Math.sin(lf * Math.PI) * 3.4;
+          ultra.rotation.set(0, Math.PI / 2, 1.08 * Math.pow(1 - lf, 1.8));
+          uLegL.rotation.set(-0.28, 0, 0); uLegR.rotation.set(0.28, 0, 0);
+          kx = 11.2 + Math.sin(lf * Math.PI * 0.6) * 0.9;
+          kBody.rotation.set(-0.30 * (1 - lf), 0, 0);
+          kHead.rotation.set(-0.40 * (1 - lf), 0, 0);
         }
       } else if (p < 15.2) {
         /* ── Phase 4 (9.2–15.2s)：胸口红灯急警 → 沉腰蓄能 → 经典 L 型十字「斯派修姆光线」强力压制！ ── */
@@ -1648,21 +1640,26 @@ export function buildMicroStories(scene, env) {
       const steelM = new THREE.MeshStandardMaterial({ color: '#e6eef5', roughness: 0.16, metalness: 0.92 });
       const hiltM = mat('#c89c46', { roughness: 0.35, metalness: 0.65 });
 
-      // 下身马步双腿与飘摆长袍下摆
-      const legL = new THREE.Group(); legL.position.set(-0.16, 0.92, 0);
-      const lMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.92, 8), bootM);
-      lMesh.position.y = -0.46; legL.add(lMesh);
-      const legR = new THREE.Group(); legR.position.set(0.16, 0.92, 0);
-      const rMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.92, 8), bootM);
-      rMesh.position.y = -0.46; legR.add(rMesh);
+      // 下身马步双腿（宋代武林短打劲装裤腿 + 快靴，绝不穿出长袍！）
+      const trouserM = mat(cfg.trouser || cfg.robe, { roughness: 0.82 });
+      const legL = new THREE.Group(); legL.position.set(-0.15, 0.92, 0);
+      const lThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.095, 0.52, 8), trouserM);
+      lThigh.position.y = -0.26; lThigh.castShadow = true; legL.add(lThigh);
+      const lBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.42, 8), bootM);
+      lBoot.position.y = -0.71; legL.add(lBoot);
+      const legR = new THREE.Group(); legR.position.set(0.15, 0.92, 0);
+      const rThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.095, 0.52, 8), trouserM);
+      rThigh.position.y = -0.26; rThigh.castShadow = true; legR.add(rThigh);
+      const rBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.42, 8), bootM);
+      rBoot.position.y = -0.71; legR.add(rBoot);
       root.add(legL, legR);
 
-      // 飘逸武侠广袖长衫（上身 + 下摆裙片）
-      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.44, 0.82, 10), robeM);
-      skirt.position.y = -0.32; skirt.castShadow = true; body.add(skirt);
+      // 飘逸武侠束腰劲装上衣（短摆至胯下，彻底杜绝腿部穿模！）
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.32, 10), robeM);
+      skirt.position.y = -0.10; skirt.castShadow = true; body.add(skirt);
       const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.21, 0.68, 10), robeM);
       torso.position.y = 0.36; torso.castShadow = true; body.add(torso);
-      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.14, 10), sashM);
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.14, 10), sashM);
       belt.position.y = 0.08; body.add(belt);
 
       // 随风翻飞的侠客披风 / 丝绸长飘带
@@ -1907,17 +1904,17 @@ export function buildMicroStories(scene, env) {
           slashBlack.scale.setScalar(1.35); slashBlackM.opacity = Math.max(0, (1 - hu) * 0.95);
           triggerClash(0, 5.9, hu, 1.45);
         } else {
-          // 优雅轻功倒翻散落青石，滑步稳稳收脚！
+          // 优雅轻功凌空飘落青石，滑步稳稳收脚（高空微倾不倒栽葱，绝不头穿地面！）
           const d = easeIO((a - 2.15) / 2.65);
           wx = -0.95 - d * 2.65;
           bx = 0.95 + d * 2.65;
           wy = Math.max(0, (1 - d * d) * 4.9);
           by = Math.max(0, (1 - d * d) * 4.9);
-          const spin = d < 0.72 ? (d / 0.72) * Math.PI * 2 : 0;
-          whiteHero.root.rotation.set(0, Math.PI / 2, -spin);
-          blackHero.root.rotation.set(0, -Math.PI / 2, spin);
-          whiteHero.body.position.y = d > 0.75 ? 0.74 : 0.92;
-          blackHero.body.position.y = d > 0.75 ? 0.74 : 0.92;
+          const airLean = (1 - d) * 0.35;
+          whiteHero.root.rotation.set(0, Math.PI / 2, -airLean);
+          blackHero.root.rotation.set(0, -Math.PI / 2, airLean);
+          whiteHero.body.position.y = d > 0.78 ? 0.78 : 0.92;
+          blackHero.body.position.y = d > 0.78 ? 0.78 : 0.92;
         }
       } else {
         /* ── Phase 4 (10.0–14.0s)：一剑霜寒月牙剑气破空 → 刀客力劈斩碎 → 肃穆收剑 ── */

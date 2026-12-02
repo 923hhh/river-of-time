@@ -597,11 +597,11 @@ const starlightBridge = buildStarlightFootbridge(GROUND_Y);
 starlightBridge.position.x = 234;
 scene.add(starlightBridge);
 
-// 北岸滨水低层与国家级文化地标：白色波浪艺术馆 / 地铁站 / 水韵巨蛋大剧院 / 江畔书房 / 星河咖啡
+// 北岸滨水低层与国家级文化地标：白色波浪艺术馆 / 地铁站 / 水韵巨蛋大剧院（退让道路零穿模）/ 江畔书房 / 星河咖啡
 const northPavs = [
   { x: 124, z: -21.8, mesh: buildWaveArtMuseum('滨水艺术馆') },
   { x: 142, z: -21.8, mesh: buildWaterfrontPavilion('地铁 · 虹桥站') },
-  { x: 186, z: -24.5, mesh: buildWaterEggTheatre('汴河大剧院') },
+  { x: 186, z: -29.2, mesh: buildWaterEggTheatre('汴河大剧院') },
   { x: 244, z: -21.8, mesh: buildTimberBookPavilion('江畔书房') },
   { x: 282, z: -21.8, mesh: buildTimberBookPavilion('星河咖啡') },
 ];
@@ -624,7 +624,7 @@ const northTowerBuilds = [
   { x: 122, z: -36.5, mesh: buildDiagridCrystalTower({ w: 12.6, d: 10.6, h: 32, tint: '#c8e0eb', slantDir: 1, name: '天河金融中心' }) },
   { x: 140, z: -36.5, mesh: buildCantileverTechTower({ w: 13.0, d: 10.8, h: 42, tint: '#c5e2da' }) },
   { x: 158, z: -37.0, mesh: buildTwistedSkyEyeTower({ w: 15.2, d: 12.4, h: 55, tint: '#bad8eb', name: '汴河国际中心' }) },
-  { x: 194, z: -43.5, mesh: buildDiagridCrystalTower({ w: 13.2, d: 11.0, h: 41, tint: '#d0dfe8', slantDir: -1 }) },
+  { x: 194, z: -47.0, mesh: buildDiagridCrystalTower({ w: 13.2, d: 11.0, h: 41, tint: '#d0dfe8', slantDir: -1 }) },
   { x: 288, z: -41.0, mesh: buildCantileverTechTower({ w: 12.6, d: 10.4, h: 36, tint: '#c6dce8' }) },
 ];
 for (const t of northTowerBuilds) { t.mesh.position.set(t.x, GROUND_Y, t.z); scene.add(t.mesh); }
@@ -633,15 +633,15 @@ for (const t of northTowerBuilds) { t.mesh.position.set(t.x, GROUND_Y, t.z); sce
 const northFarSkyline = [
   { x: 132, z: -57.0, mesh: buildModernTower({ w: 12.8, d: 10.2, h: 36, tint: '#bfd4e0', shiftX: -0.8 }) },
   { x: 174, z: -58.5, mesh: buildCantileverTechTower({ w: 13.2, d: 10.6, h: 45, tint: '#c2dae2' }) },
-  { x: 206, z: -60.0, mesh: buildModernTower({ w: 13.4, d: 10.8, h: 42, tint: '#c6d8e4', shiftX: 1.0 }) },
+  { x: 206, z: -60.5, mesh: buildModernTower({ w: 13.4, d: 10.8, h: 42, tint: '#c6d8e4', shiftX: 1.0 }) },
   { x: 232, z: -61.5, mesh: buildDiagridCrystalTower({ w: 13.2, d: 10.6, h: 44, tint: '#c9dfeb', slantDir: 1 }) },
   { x: 262, z: -60.5, mesh: buildModernTower({ w: 12.6, d: 10.4, h: 36, tint: '#c4dce0', shiftX: -0.7 }) },
 ];
 for (const t of northFarSkyline) { t.mesh.position.set(t.x, GROUND_Y, t.z); scene.add(t.mesh); }
 
-// 南岸滨水低层文化公园带（开敞通透绝不遮挡北岸水韵巨蛋/东方明珠/中国尊/小蛮腰，「东方之冠」坐镇斜拉云桥西畔！）
+// 南岸滨水低层文化公园带（开敞通透绝不遮挡北岸水韵巨蛋/东方明珠/中国尊/小蛮腰，「东方之冠」退让马路零穿模！）
 const southPavs = [
-  { x: 134, z: 27.5, mesh: buildChinaPavilion('东方之冠 · 艺术宫') },
+  { x: 134, z: 30.2, mesh: buildChinaPavilion('东方之冠 · 艺术宫') },
   { x: 184, z: 22.0, mesh: buildTimberBookPavilion('潮流市集') },
   { x: 214, z: 22.0, mesh: buildWaterfrontPavilion('滨江观景廊') },
   { x: 256, z: 22.0, mesh: buildWaveArtMuseum('滨江美术馆') },
@@ -686,7 +686,13 @@ function spawnEraWalkers(era, count, minX, maxX) {
   for (let i = 0; i < count; i++) {
     const side = rnd() > 0.5 ? 1 : -1;
     const x = rr(minX, maxX);
-    const z = side * (era === 'modern' ? rr(8.6, 10.2) : era === '80s' ? rr(16.8, 18.2) : rr(9.8, 15.2));
+    // 北宋北岸行人沿临水慢道 (z = -9.6 .. -12.4) 通行，自动避让虹桥坊前武侠比武擂区 (-14.8) 与彩楼杂耍人群！
+    const z = side * (
+      era === 'modern' ? rr(8.6, 10.2) :
+      era === '80s' ? rr(16.8, 18.2) :
+      (era === 'song' && side < 0) ? rr(9.5, 12.1) :
+      rr(9.8, 14.8)
+    );
     const p = era === 'song'
       ? buildSongPerson({
           role: pick(['scholar', 'common', 'common', 'female', 'porter', 'official']),
