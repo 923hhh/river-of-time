@@ -1033,8 +1033,9 @@ const W_DEEP_N = new THREE.Color('#0c1922'), W_MID_N = new THREE.Color('#182e38'
 let currentNight = 0;
 let currentMoodLabel = '春昼晴明';
 let cyberBlend = 0;
-const CYB_TOP = new THREE.Color('#060918'), CYB_MID = new THREE.Color('#161036'), CYB_BOT = new THREE.Color('#22143a');
-const CYB_W_DEEP = new THREE.Color('#071222'), CYB_W_MID = new THREE.Color('#0e243e'), CYB_W_SHAL = new THREE.Color('#1a3958');
+// 《银翼杀手 2049》写实电影级深钢青与烟熏铁锈雾色（彻底告别艳俗紫粉光污染！）
+const CYB_TOP = new THREE.Color('#0f161e'), CYB_MID = new THREE.Color('#1c2630'), CYB_BOT = new THREE.Color('#2d2c30');
+const CYB_W_DEEP = new THREE.Color('#0c151c'), CYB_W_MID = new THREE.Color('#16242e'), CYB_W_SHAL = new THREE.Color('#243540');
 
 function applyTimeAndWeather(phase) {
   let i = 0;
@@ -1119,8 +1120,8 @@ function applyTimeAndWeather(phase) {
   for (const w of WINDOW_MATS) w.m.emissiveIntensity = 0.03 + glow * 1.42 * w.warmth;
   for (const pl of NIGHT_LIGHTS) pl.intensity = glow * pl.userData.base;
 
-  bloomPass.strength = 0.14 + glow * 0.30 + cb * 0.34;
-  bloomPass.threshold = 0.92 - glow * 0.16 - cb * 0.22;
+  bloomPass.strength = 0.14 + glow * 0.24 + cb * 0.08;
+  bloomPass.threshold = 0.92 - glow * 0.12 - cb * 0.04;
   scrollPass.uniforms.uNight.value = night;
   scrollPass.uniforms.uSnow.value = SNOW_UNIFORM.value;
   scrollPass.uniforms.uCyber.value = cb;
@@ -1157,7 +1158,7 @@ const CHAPTERS = {
   rep:  { name: '贰 · 清末民国骑楼',   x: -41,  y: 5.8,  z: -8,  az: 0.22,  el: 0.28, dist: 64  },
   '80s':{ name: '叁 · 八十年代街景',   x: 58,   y: 5.8,  z: -8,  az: 0.18,  el: 0.29, dist: 68  },
   mod:  { name: '肆 · 当代华夏天际',   x: 244,  y: 24.0, z: -12, az: -0.16, el: 0.17, dist: 236 },
-  cyber:{ name: '伍 · 赛博未来 2099',  x: 468,  y: 20.0, z: -10, az: -0.18, el: 0.19, dist: 162 },
+  cyber:{ name: '伍 · 赛博未来 2099',  x: 472,  y: 22.0, z: -12, az: -0.14, el: 0.18, dist: 192 },
 };
 
 const HOTSPOTS = [
@@ -1195,12 +1196,12 @@ const HOTSPOTS = [
     b: '双内倾斜巨塔与顶部 90° L 型巨型悬挑空中连桥构成标志性雕塑轮廓，身后 82 米上海中心螺旋超塔直冲云霄，复兴号高铁从下方高架呼啸而过。' },
   { id: 'nest', p: [344, 18.0, -34.0], tag: '鸟巢 · 华夏体育场', t: '国家体育场「鸟巢」与江畔烟花', src: '当代建筑奇观',
     b: '交错编织的马鞍形巨钢网架怀抱中国红内碗看台，入夜江畔大型烟花秀在鸟巢与东方明珠天际璀璨绽放。' },
-  { id: 'cyber_gate', p: [372, 11.5, -13.6], tag: '2099 · 赛博时空门', t: '2099 时空霓虹光门', src: '当代 → 赛博未来边界',
-    b: '穿过青红双色等离子光门，汴河两岸从 2020s 滨水天际丝滑跃迁至 2099 霓虹不夜城，空气与水面随之化作电光蓝紫。' },
-  { id: 'cyber_bridge', p: [456, 12.5, 0.0], tag: '量子三环光桥', t: '量子光桥 · 浮空车流与全息锦鲤', src: '2099 赛博汴京',
-    b: '三道倾角交错的巨型青红等离子光环飞跨未来汴河，多高度浮空赛博飞车与双尾巨型全息锦鲤在桥畔凌空穿梭。' },
-  { id: 'cyber_pagoda', p: [492, 42.0, -34.0], tag: '赛博天穹塔', t: '赛博天穹塔 · 全息飞檐巨构', src: '新中式赛博地标',
-    b: '68 米八角全息飞檐未来巨塔高耸霓虹天际，顶冠双星环流转不息，与上游千年之前的北宋灵感铁塔、当代东方明珠隔时空遥望。' },
+  { id: 'cyber_gate', p: [372, 11.5, -13.6], tag: '2099 · 重工龙门闸', t: '2099 第九区重工检疫龙门闸', src: '当代 → 赛博未来边界',
+    b: '巨型粗野主义钢桁架检疫龙门扼守汴河东端，穿过门闸后，天光雾色与滨水肌理丝滑过渡为冷峻深邃的 2099 重工科幻世界。' },
+  { id: 'cyber_bridge', p: [456, 12.5, 0.0], tag: '工业悬臂磁浮桥', t: '工业悬臂磁浮桥 · 真空管道列车', src: '2099 赛博汴京',
+    b: '外展双倾角黑钛悬臂桥塔飞跨未来汴河，后方高架透明真空管道磁浮列车无声疾驰，重装巡逻浮空艇打着探照光锥掠过河面。' },
+  { id: 'cyber_pagoda', p: [492, 42.0, -40.0], tag: '悬空天枢塔 · 机甲坞', t: '泰瑞尔金字塔、悬空天枢塔与机甲整备坞', src: '重工科幻巨构群',
+    b: '74 米斜坡巨构金字塔、三段物理断层悬空黑钛天枢塔与 18 米重装双足机甲维修坞共构硬核科幻天际线，克制钠光点缀深灰雾海。' },
 ];
 
 const pinsEl = document.getElementById('pins');

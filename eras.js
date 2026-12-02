@@ -82,12 +82,12 @@ export function buildEraPerson(era, opts = {}) {
   torso.castShadow = true;
   bodyRoot.add(torso);
 
-  // 贴合精致领口（赛博时代自带发光机能高领灯带！）
+  // 贴合精致领口（赛博时代配克制微光机能领边）
   const isCyber = era === 'cyber';
-  const cyberNeonCol = pick(['#00f0ff', '#ff2e97', '#b84dff', '#ffb830']);
+  const cyberNeonCol = pick(['#48c4d8', '#ff8c42', '#d45248', '#8ab8c8']);
   const trimCol = isCyber ? cyberNeonCol : isFemale ? '#f4ead8' : (era === '80s' ? '#f0ece0' : '#d8ccb6');
   const collarMat = isCyber
-    ? new THREE.MeshStandardMaterial({ color: cyberNeonCol, emissive: new THREE.Color(cyberNeonCol), emissiveIntensity: 1.4, roughness: 0.25 })
+    ? new THREE.MeshStandardMaterial({ color: cyberNeonCol, emissive: new THREE.Color(cyberNeonCol), emissiveIntensity: 0.65, roughness: 0.35 })
     : mat(trimCol);
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.086, 0.015, 6, 12), collarMat);
   collar.rotation.x = Math.PI / 2.15;
@@ -132,7 +132,7 @@ export function buildEraPerson(era, opts = {}) {
   } else if (isCyber) {
     // 赛博朋克霓虹护目镜 + 未来科技发饰
     const visorM = new THREE.MeshStandardMaterial({
-      color: cyberNeonCol, emissive: new THREE.Color(cyberNeonCol), emissiveIntensity: 1.8, roughness: 0.15, metalness: 0.4,
+      color: cyberNeonCol, emissive: new THREE.Color(cyberNeonCol), emissiveIntensity: 0.85, roughness: 0.22, metalness: 0.45,
     });
     const visor = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.045, 0.06), visorM);
     visor.position.set(0, 1.24, 0.115);

@@ -1997,11 +1997,10 @@ export const ScrollGradeShader = {
       vec3 silkWarm = mix(vec3(1.018, 1.002, 0.968), vec3(0.98, 1.00, 1.03), max(uSnow * 0.75, uCyber * 0.95));
       col *= mix(silkWarm, vec3(0.98, 0.99, 1.02), uNight * 0.65);
 
-      // 赛博未来平滑影调（微冷青紫暗部 + 高亮霓虹通透度 + 极淡全息微扫线）
+      // 赛博未来电影级青橙影调（《银翼杀手 2049》冷钢青暗部 + 克制暖琥珀高光，绝无刺眼紫粉光污染）
       if (uCyber > 0.01) {
-        vec3 cyberTint = col * vec3(0.95, 0.98, 1.07) + vec3(0.012, 0.005, 0.026) * (1.0 - clamp(lm, 0.0, 1.0));
-        float scan = 1.0 - sin(vUv.y * uResolution.y * 1.15) * 0.014 * uCyber;
-        col = mix(col, cyberTint * scan, uCyber * 0.72);
+        vec3 cyberTint = col * vec3(0.96, 1.00, 1.04) + vec3(0.004, 0.012, 0.018) * (1.0 - clamp(lm, 0.0, 1.0));
+        col = mix(col, cyberTint, uCyber * 0.65);
       }
 
       // 细腻宣纸纤维与绢丝经纬肌理（进入赛博区平滑淡出纸纹）
