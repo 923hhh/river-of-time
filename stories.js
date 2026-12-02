@@ -958,7 +958,614 @@ export function buildMicroStories(scene, env) {
     });
   }
 
-  /* ───────── 供「画中戏」直达面板调用的 8 处微剧情近景书签 ───────── */
+  /* ============================================================================
+   *  九 · 当代 · 东方明珠江湾「光之巨人 · 奥特曼激战深渊怪兽」16秒特摄名场面
+   *  Phase 1 (0–3.6s)：怪兽背鳍熔岩蓄能喷射火焰吐息，奥特曼展开六边形奥特光盾硬抗
+   *  Phase 2 (3.6–7.6s)：踏浪近身肉搏！奥特曼突进左右连拳，怪兽挥爪甩尾激起漫天江水涟漪
+   *  Phase 3 (7.6–12.8s)：胸口彩色计时器红灯急闪 → 蓄力 → 经典 L 型十字必杀「斯派修姆光线」贯穿怪兽！
+   *  Phase 4 (12.8–16s)：冲击波爆裂火花飞溅，怪兽震颤踉跄后退，光之巨人收势护城
+   * ============================================================================ */
+  {
+    const battleRoot = new THREE.Group();
+    battleRoot.position.set(206.5, 0.08, 0.0);
+    scene.add(battleRoot);
+
+    /* ── 1. 精雕「光之巨人 · 奥特曼」（高 ~20.5m，银红紫战甲 + 发光双目 + 胸口计时器 + 关节可动） ── */
+    const uSilver = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.26, metalness: 0.64 });
+    const uRed    = new THREE.MeshStandardMaterial({ color: '#cc2522', roughness: 0.34, metalness: 0.32 });
+    const uViolet = new THREE.MeshStandardMaterial({ color: '#2b3e7c', roughness: 0.36, metalness: 0.36 });
+    const uGold   = new THREE.MeshStandardMaterial({ color: '#e8bd58', roughness: 0.28, metalness: 0.72 });
+    const uEyeM   = new THREE.MeshStandardMaterial({ color: '#fff8d4', emissive: new THREE.Color('#ffe88a'), emissiveIntensity: 1.9, roughness: 0.12 });
+    const uGemM   = new THREE.MeshStandardMaterial({ color: '#a8f0ff', emissive: new THREE.Color('#48e0ff'), emissiveIntensity: 1.8, roughness: 0.12 });
+    const timerM  = new THREE.MeshStandardMaterial({ color: '#68eeff', emissive: new THREE.Color('#28dcff'), emissiveIntensity: 2.2, roughness: 0.1 });
+
+    const ultra = new THREE.Group();
+    ultra.position.set(-9.2, 0, 0.25);
+    ultra.rotation.y = Math.PI / 2; // 面向东方 (+X) 直面怪兽
+    battleRoot.add(ultra);
+
+    const uBody = new THREE.Group();
+    uBody.position.y = 9.4; // 胯部高度（腿长 ~9.4m，全身 ~20.5m）
+    ultra.add(uBody);
+
+    // 强健双腿（扎根汴河水花之中）
+    function makeUltraLeg(sx) {
+      const leg = new THREE.Group();
+      leg.position.set(sx * 1.15, 9.4, 0);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.68, 4.6, 12), uViolet);
+      thigh.position.y = -2.3; thigh.castShadow = true; leg.add(thigh);
+      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.68, 10, 8), uSilver);
+      knee.position.set(0, -4.6, 0.14); leg.add(knee);
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.56, 4.5, 12), uSilver);
+      shin.position.y = -6.9; shin.castShadow = true; leg.add(shin);
+      const bootBand = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.62, 1.4, 12), uRed);
+      bootBand.position.y = -7.8; leg.add(bootBand);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.72, 2.2), uRed);
+      foot.position.set(0, -9.05, 0.42); leg.add(foot);
+      return leg;
+    }
+    const uLegL = makeUltraLeg(-1);
+    const uLegR = makeUltraLeg(1);
+    uLegL.rotation.x = -0.14; uLegR.rotation.x = 0.16;
+    ultra.add(uLegL, uLegR);
+
+    // 英雄 V 形躯干 + 迪迦式红金胸甲护板 + 发光彩色计时器
+    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.32, 1.5, 12), uRed);
+    pelvis.position.y = 0.4; uBody.add(pelvis);
+    const waist = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.36, 1.8, 12), uSilver);
+    waist.position.y = 1.9; uBody.add(waist);
+    const chest = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 1.48, 3.6, 14), uSilver);
+    chest.scale.set(1.08, 1, 0.76);
+    chest.position.y = 4.4; chest.castShadow = true; uBody.add(chest);
+    // 经典红金双翼胸甲纹样
+    const chestRed = new THREE.Mesh(new THREE.CylinderGeometry(2.19, 1.62, 2.25, 14), uRed);
+    chestRed.scale.set(1.09, 1, 0.78);
+    chestRed.position.y = 4.95; uBody.add(chestRed);
+    for (const sx of [-1, 1]) {
+      const goldProtector = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.42, 1.68), uGold);
+      goldProtector.position.set(sx * 1.12, 5.45, 0.25);
+      goldProtector.rotation.z = -sx * 0.28;
+      uBody.add(goldProtector);
+    }
+    // 胸口彩色计时器（金属托座 + 自发光蓝/红晶核）
+    const timerRim = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.11, 8, 18), uGold);
+    timerRim.position.set(0, 4.65, 1.52); uBody.add(timerRim);
+    const timerCore = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 12), timerM);
+    timerCore.scale.set(1, 1, 0.52);
+    timerCore.position.set(0, 4.65, 1.50); uBody.add(timerCore);
+
+    // 经典奥特曼银色头雕（头冠背鳍 + 额头水晶 + 发光咸蛋双目）
+    const uHead = new THREE.Group();
+    uHead.position.set(0, 7.25, 0.1);
+    uBody.add(uHead);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.84, 1.15, 10), uSilver);
+    neck.position.y = -0.65; uHead.add(neck);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(1.22, 18, 14), uSilver);
+    skull.scale.set(0.86, 1.16, 0.96); skull.castShadow = true; uHead.add(skull);
+    // 标志性中央银色头冠脊鳍
+    const crest = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.48, 1.65), uSilver);
+    crest.position.set(0, 0.72, -0.15); crest.rotation.x = -0.22; uHead.add(crest);
+    const crestTrim = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 1.4), uRed);
+    crestTrim.position.set(0, 0.2, -0.45); uHead.add(crestTrim);
+    // 额头菱形光水晶
+    const foreheadGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), uGemM);
+    foreheadGem.scale.set(0.65, 1.35, 0.5);
+    foreheadGem.position.set(0, 0.46, 1.1); uHead.add(foreheadGem);
+    // 标志性发光微斜椭圆双目
+    for (const sx of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), uEyeM);
+      eye.scale.set(1.18, 0.68, 0.48);
+      eye.position.set(sx * 0.46, 0.08, 1.02);
+      eye.rotation.z = sx * 0.24;
+      eye.rotation.y = sx * 0.26;
+      uHead.add(eye);
+      // 银色双耳棱
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.72, 0.34), uSilver);
+      ear.position.set(sx * 1.04, 0.0, -0.05); uHead.add(ear);
+    }
+
+    // 关节可动双臂（肩关节 + 肘关节，可摆出格斗拳姿与经典 L 型十字必杀光线姿势！）
+    function makeUltraArm(sx) {
+      const sh = new THREE.Group();
+      sh.position.set(sx * 2.45, 5.55, 0);
+      const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.86, 12, 10), uRed);
+      sh.add(pauldron);
+      const upperA = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.52, 3.0, 10), uSilver);
+      upperA.position.y = -1.5; upperA.castShadow = true; sh.add(upperA);
+      const redBand = new THREE.Mesh(new THREE.CylinderGeometry(0.59, 0.56, 0.9, 10), uRed);
+      redBand.position.y = -1.1; sh.add(redBand);
+
+      const elbow = new THREE.Group();
+      elbow.position.y = -3.0;
+      sh.add(elbow);
+      const elbowCap = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), uViolet);
+      elbow.add(elbowCap);
+      const foreA = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.42, 3.0, 10), uSilver);
+      foreA.position.y = -1.5; foreA.castShadow = true; elbow.add(foreA);
+      const wristBrace = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.45, 0.85, 10), uRed);
+      wristBrace.position.y = -2.25; elbow.add(wristBrace);
+      const fist = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.82, 0.86), uSilver);
+      fist.position.y = -3.2; elbow.add(fist);
+      sh.userData.elbow = elbow;
+      return sh;
+    }
+    const uArmL = makeUltraArm(-1);
+    const uArmR = makeUltraArm(1);
+    uBody.add(uArmL, uArmR);
+
+    /* ── 2. 精雕「深渊熔岩巨兽 · 怪兽」（高 ~21.5m，双角鳞甲 + 发光熔岩背鳍 + 可动巨颚 + 三段棘尾） ── */
+    const kScaleM = new THREE.MeshStandardMaterial({ color: '#2b3038', roughness: 0.76, metalness: 0.16 });
+    const kBellyM = new THREE.MeshStandardMaterial({ color: '#7a5d42', roughness: 0.82 });
+    const kHornM  = new THREE.MeshStandardMaterial({ color: '#dfd1b4', roughness: 0.56 });
+    const kSpineM = new THREE.MeshStandardMaterial({ color: '#ff7028', emissive: new THREE.Color('#ff4510'), emissiveIntensity: 0.8, roughness: 0.25 });
+    const kEyeM   = new THREE.MeshStandardMaterial({ color: '#ffea58', emissive: new THREE.Color('#ff3d10'), emissiveIntensity: 2.0 });
+
+    const kaiju = new THREE.Group();
+    kaiju.position.set(9.4, 0, -0.25);
+    kaiju.rotation.y = -Math.PI / 2; // 面向西方 (-X) 怒吼直面奥特曼
+    battleRoot.add(kaiju);
+
+    const kBody = new THREE.Group();
+    kBody.position.y = 7.8;
+    kaiju.add(kBody);
+
+    // 粗壮怪兽双腿与三趾利爪
+    for (const sx of [-1, 1]) {
+      const kLeg = new THREE.Group();
+      kLeg.position.set(sx * 2.05, 7.8, 0.3);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.15, 4.4, 10), kScaleM);
+      thigh.position.set(0, -2.0, -0.2); thigh.rotation.x = 0.22; thigh.castShadow = true; kLeg.add(thigh);
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.25, 4.2, 10), kScaleM);
+      shin.position.set(0, -5.6, 0.25); shin.castShadow = true; kLeg.add(shin);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 3.0), kScaleM);
+      foot.position.set(0, -7.3, 0.8); kLeg.add(foot);
+      for (const tc of [-0.65, 0, 0.65]) {
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.95, 6), kHornM);
+        claw.rotation.x = Math.PI * 0.45;
+        claw.position.set(tc, -7.4, 2.55); kLeg.add(claw);
+      }
+      kaiju.add(kLeg);
+    }
+
+    // 巨兽魁梧躯干 + 棱纹护腹 + 熔岩晶簇背鳍（9 枚沿脊背隆起）
+    const kTorso = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.3, 7.8, 12), kScaleM);
+    kTorso.scale.set(1.1, 1, 0.94);
+    kTorso.position.set(0, 3.6, 0.2); kTorso.rotation.x = 0.18; kTorso.castShadow = true; kBody.add(kTorso);
+    for (let bi = 0; bi < 5; bi++) {
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(3.4 - bi * 0.22, 0.88, 0.65), kBellyM);
+      plate.position.set(0, 1.2 + bi * 1.25, 2.75 - bi * 0.14);
+      kBody.add(plate);
+    }
+    // 9 枚发光熔岩背鳍（蓄力喷火时剧烈闪烁！）
+    for (let si = 0; si < 7; si++) {
+      const sz = 1.65 - si * 0.1;
+      const fin = new THREE.Mesh(new THREE.ConeGeometry(0.55 + (si === 2 ? 0.25 : 0), 2.3 + (si === 2 || si === 3 ? 0.9 : 0), 5), kSpineM);
+      fin.position.set(0, 8.2 - si * 1.25, -2.55 - si * 0.14);
+      fin.rotation.x = -1.05;
+      fin.scale.set(0.45, 1, 1.15);
+      kBody.add(fin);
+    }
+    // 宽厚肩甲尖刺
+    for (const sx of [-1, 1]) {
+      const spk = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.2, 6), kHornM);
+      spk.position.set(sx * 3.1, 6.8, 0.2);
+      spk.rotation.z = -sx * 0.72;
+      kBody.add(spk);
+    }
+
+    // 怪兽狰狞头颅 + 弯角 + 可开合喷火巨颚
+    const kHead = new THREE.Group();
+    kHead.position.set(0, 8.9, 1.85);
+    kBody.add(kHead);
+    const kNeck = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 2.15, 2.6, 10), kScaleM);
+    kNeck.position.set(0, -1.2, -0.5); kNeck.rotation.x = 0.32; kHead.add(kNeck);
+    const kUpperJaw = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.65, 3.6), kScaleM);
+    kUpperJaw.position.set(0, 0.65, 1.15); kUpperJaw.castShadow = true; kHead.add(kUpperJaw);
+    const kSnout = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.1, 1.8), kScaleM);
+    kSnout.position.set(0, 0.45, 3.15); kHead.add(kSnout);
+    // 双弯巨角 + 鼻角
+    for (const sx of [-1, 1]) {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.36, 2.75, 7), kHornM);
+      horn.position.set(sx * 1.18, 2.15, 0.25);
+      horn.rotation.z = -sx * 0.36; horn.rotation.x = 0.35;
+      kHead.add(horn);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), kEyeM);
+      eye.position.set(sx * 1.24, 0.92, 2.05); kHead.add(eye);
+    }
+    const noseHorn = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.35, 6), kHornM);
+    noseHorn.position.set(0, 1.32, 3.45); noseHorn.rotation.x = 0.25; kHead.add(noseHorn);
+
+    // 可动下颚与熔岩喉核
+    const kJaw = new THREE.Group();
+    kJaw.position.set(0, -0.1, 0.3);
+    kHead.add(kJaw);
+    const kLowerJaw = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.78, 3.3), kScaleM);
+    kLowerJaw.position.set(0, -0.25, 1.75); kJaw.add(kLowerJaw);
+    for (const fx of [-0.75, -0.25, 0.25, 0.75]) {
+      const fang = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 5), kHornM);
+      fang.position.set(fx, 0.3, 3.05); kJaw.add(fang);
+    }
+    const mouthGlowM = new THREE.MeshBasicMaterial({ color: '#ff8833', transparent: true, opacity: 0.85 });
+    const mouthCore = new THREE.Mesh(new THREE.SphereGeometry(0.68, 10, 8), mouthGlowM);
+    mouthCore.position.set(0, 0.15, 2.25); kHead.add(mouthCore);
+
+    // 怪兽利爪双臂
+    function makeKaijuArm(sx) {
+      const arm = new THREE.Group();
+      arm.position.set(sx * 3.1, 5.8, 0.9);
+      const uA = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.7, 3.2, 8), kScaleM);
+      uA.position.y = -1.4; uA.rotation.x = -0.5; arm.add(uA);
+      const fA = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.56, 2.8, 8), kScaleM);
+      fA.position.set(0, -2.6, 1.55); fA.rotation.x = -1.25; arm.add(fA);
+      for (const ci of [-0.36, 0, 0.36]) {
+        const cl = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.05, 5), kHornM);
+        cl.position.set(ci, -3.05, 3.15); cl.rotation.x = Math.PI * 0.52; arm.add(cl);
+      }
+      return arm;
+    }
+    const kArmL = makeKaijuArm(-1);
+    const kArmR = makeKaijuArm(1);
+    kBody.add(kArmL, kArmR);
+
+    // 怪兽三段可摆动巨棘尾
+    const tail1 = new THREE.Group(); tail1.position.set(0, 0.4, -2.6); kBody.add(tail1);
+    const t1m = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 0.95, 4.4, 9), kScaleM);
+    t1m.rotation.x = Math.PI / 2 - 0.25; t1m.position.set(0, -0.5, -2.0); tail1.add(t1m);
+    const tail2 = new THREE.Group(); tail2.position.set(0, -1.0, -4.0); tail1.add(tail2);
+    const t2m = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.52, 4.2, 8), kScaleM);
+    t2m.rotation.x = Math.PI / 2 - 0.12; t2m.position.set(0, -0.25, -2.0); tail2.add(t2m);
+    const tail3 = new THREE.Group(); tail3.position.set(0, -0.45, -4.0); tail2.add(tail3);
+    const t3m = new THREE.Mesh(new THREE.ConeGeometry(0.52, 3.6, 7), kScaleM);
+    t3m.rotation.x = -Math.PI / 2; t3m.position.set(0, 0, -1.8); tail3.add(t3m);
+
+    /* ── 3. 特摄级光效组（斯派修姆光线 + 螺旋能量环 + 奥特屏障 + 熔岩吐息 + 爆炸冲击波 + 踏浪水花） ── */
+    // A. 奥特曼 L 型十字必杀「斯派修姆光线」
+    const beamGroup = new THREE.Group();
+    battleRoot.add(beamGroup);
+    const beamCoreM = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+    const beamAuraM = new THREE.MeshBasicMaterial({ color: '#42e2ff', transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false });
+    const beamCore = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 1.0, 12), beamCoreM);
+    beamCore.rotation.z = Math.PI / 2; beamCore.position.x = 0.5; beamGroup.add(beamCore);
+    const beamAura = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 0.96, 1.0, 14), beamAuraM);
+    beamAura.rotation.z = Math.PI / 2; beamAura.position.x = 0.5; beamGroup.add(beamAura);
+    // 6 道沿光线螺旋疾驰的能量光圈
+    const beamRings = [];
+    const ringMat = new THREE.MeshBasicMaterial({ color: '#8ff6ff', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+    for (let i = 0; i < 6; i++) {
+      const br = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.12, 6, 18), ringMat);
+      br.rotation.y = Math.PI / 2;
+      beamGroup.add(br);
+      beamRings.push(br);
+    }
+
+    // 蓄力光球（凝聚于奥特曼胸前双腕）
+    const chargeM = new THREE.MeshBasicMaterial({ color: '#78f2ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const chargeOrb = new THREE.Mesh(new THREE.SphereGeometry(1.6, 14, 12), chargeM);
+    battleRoot.add(chargeOrb);
+
+    // B. 六边形「奥特光盾」能量屏障（硬抗怪兽熔岩吐息！）
+    const shieldGroup = new THREE.Group();
+    battleRoot.add(shieldGroup);
+    const shieldDiscM = new THREE.MeshBasicMaterial({
+      color: '#46e2ff', transparent: true, opacity: 0.36, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const shieldRimM = new THREE.MeshBasicMaterial({
+      color: '#c2fbff', transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const shieldDisc = new THREE.Mesh(new THREE.CircleGeometry(4.4, 6), shieldDiscM);
+    shieldDisc.rotation.y = Math.PI / 2;
+    const shieldRim = new THREE.Mesh(new THREE.RingGeometry(3.95, 4.45, 6), shieldRimM);
+    shieldRim.rotation.y = Math.PI / 2;
+    const shieldInner = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.38, 6), shieldRimM);
+    shieldInner.rotation.y = Math.PI / 2;
+    shieldGroup.add(shieldDisc, shieldRim, shieldInner);
+
+    // C. 怪兽熔岩吐息火焰光束
+    const breathGroup = new THREE.Group();
+    battleRoot.add(breathGroup);
+    const breathCoreM = new THREE.MeshBasicMaterial({ color: '#fff0a8', transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false });
+    const breathOuterM = new THREE.MeshBasicMaterial({ color: '#ff4e14', transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false });
+    const breathCore = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.92, 1.0, 12), breathCoreM);
+    breathCore.rotation.z = Math.PI / 2; breathCore.position.x = -0.5; breathGroup.add(breathCore);
+    const breathOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.85, 1.0, 14), breathOuterM);
+    breathOuter.rotation.z = Math.PI / 2; breathOuter.position.x = -0.5; breathGroup.add(breathOuter);
+
+    // D. 命中爆裂冲击波 + 14 枚四溅火星火花 + 战场动态补光
+    const impactGroup = new THREE.Group();
+    battleRoot.add(impactGroup);
+    const impactOrbM = new THREE.MeshBasicMaterial({ color: '#ffe99a', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+    const impactOrb = new THREE.Mesh(new THREE.SphereGeometry(2.2, 14, 12), impactOrbM);
+    impactGroup.add(impactOrb);
+    const shockRings = [];
+    for (let i = 0; i < 3; i++) {
+      const sm = new THREE.MeshBasicMaterial({
+        color: i === 0 ? '#78f4ff' : '#ff9838', transparent: true, opacity: 0.8, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
+      });
+      const sr = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1, 24), sm);
+      sr.rotation.y = Math.PI / 2;
+      impactGroup.add(sr);
+      shockRings.push({ mesh: sr, mat: sm, offset: i * 0.33 });
+    }
+    const sparks = [];
+    const sparkGeo = new THREE.SphereGeometry(0.28, 6, 5);
+    for (let i = 0; i < 14; i++) {
+      const spM = new THREE.MeshBasicMaterial({
+        color: i % 2 === 0 ? '#ffbe48' : '#7ef4ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+      });
+      const sp = new THREE.Mesh(sparkGeo, spM);
+      impactGroup.add(sp);
+      const a1 = (i / 14) * Math.PI * 2;
+      const a2 = ((i * 5) % 14) / 14 * Math.PI - Math.PI * 0.5;
+      sparks.push({
+        mesh: sp, mat: spM,
+        vx: Math.cos(a1) * Math.cos(a2), vy: Math.sin(a2) + 0.35, vz: Math.sin(a1) * Math.cos(a2),
+        ph: i * 0.19,
+      });
+    }
+
+    // 战场动态点光（光线释放与爆裂时照亮整片汴河水波与东方明珠底座！）
+    const battleLight = new THREE.PointLight('#5ce4ff', 0, 56, 1.35);
+    battleLight.position.set(0, 12.5, 4.0);
+    battleRoot.add(battleLight);
+
+    // E. 踏浪江面白色激浪水花环（奥特曼与怪兽脚下各两圈不断扩散）
+    const splashes = [];
+    for (const bx of [-9.2, 9.4]) {
+      for (let k = 0; k < 2; k++) {
+        const sm = new THREE.MeshBasicMaterial({ color: '#dff5ff', transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.45, 24), sm);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(bx, 0.06, 0);
+        battleRoot.add(ring);
+        splashes.push({ mesh: ring, mat: sm, bx, ph: k * 0.5 });
+      }
+    }
+
+    /* ── 4. 16秒循环特摄动作编舞与光效驱动 ── */
+    const CYCLE = 16.0;
+    updaters.push((t) => {
+      const p = t % CYCLE;
+
+      // 默认重置光效显隐
+      beamGroup.visible = false;
+      shieldGroup.visible = false;
+      breathGroup.visible = false;
+      impactGroup.visible = false;
+      chargeOrb.visible = false;
+      battleLight.intensity = 0;
+
+      // 怪兽背鳍与尾巴基础呼吸韵律
+      tail1.rotation.y = Math.sin(t * 2.4) * 0.34;
+      tail2.rotation.y = Math.sin(t * 2.4 - 0.8) * 0.42;
+      tail3.rotation.y = Math.sin(t * 2.4 - 1.6) * 0.48;
+      kSpineM.emissiveIntensity = 0.55 + Math.sin(t * 3.5) * 0.25;
+      mouthGlowM.opacity = 0.25;
+
+      // 奥特曼默认格斗备战姿态与澄蓝计时器
+      let ux = -9.2, kx = 9.4;
+      uBody.position.y = 9.4 + Math.sin(t * 3.2) * 0.16;
+      uBody.rotation.set(0.08, 0, 0);
+      uHead.rotation.set(0, 0, 0);
+      uArmL.rotation.set(-1.15, 0.22, -0.32); uArmL.userData.elbow.rotation.set(-0.65, 0, 0);
+      uArmR.rotation.set(-0.85, -0.25, 0.38); uArmR.userData.elbow.rotation.set(-0.85, 0, 0);
+      uLegL.rotation.x = -0.14; uLegR.rotation.x = 0.16;
+
+      kBody.position.y = 7.8 + Math.sin(t * 2.8) * 0.2;
+      kBody.rotation.set(0, 0, 0);
+      kHead.rotation.set(0, 0, 0);
+      kJaw.rotation.x = 0.18 + Math.sin(t * 3.0) * 0.08;
+      kArmL.rotation.set(-0.35 + Math.sin(t * 2.5) * 0.2, 0, -0.2);
+      kArmR.rotation.set(-0.35 - Math.sin(t * 2.5) * 0.2, 0, 0.2);
+
+      // 胸口计时器默认澄蓝
+      timerM.color.set('#68eeff');
+      timerM.emissive.set('#28dcff');
+      timerM.emissiveIntensity = 2.0 + Math.sin(t * 4.0) * 0.35;
+
+      if (p < 3.6) {
+        /* ── Phase 1 (0–3.6s)：怪兽熔岩吐息 vs 奥特六边形能量光盾 ── */
+        const k = p / 3.6;
+        const firing = p > 0.55 && p < 3.25;
+        kSpineM.emissiveIntensity = 1.6 + Math.sin(t * 16.0) * 0.55;
+        kHead.rotation.x = -0.18;
+        kJaw.rotation.x = firing ? 0.62 : 0.42;
+        mouthGlowM.opacity = 1.0;
+
+        // 奥特曼双臂前推撑起光盾，重心微沉抵御冲击
+        ux = -9.6 - (firing ? Math.sin(t * 28.0) * 0.12 : 0);
+        uBody.rotation.x = 0.18;
+        uArmL.rotation.set(-1.52, -0.22, -0.18); uArmL.userData.elbow.rotation.set(-0.18, 0, 0);
+        uArmR.rotation.set(-1.52,  0.22,  0.18); uArmR.userData.elbow.rotation.set(-0.18, 0, 0);
+
+        if (firing) {
+          const shieldX = ux + 5.65;
+          const mouthX = kx - 4.4;
+          const span = Math.max(1.0, mouthX - shieldX);
+          breathGroup.visible = true;
+          breathGroup.position.set(mouthX, 16.6, -0.1);
+          breathGroup.rotation.z = Math.atan2(16.6 - 14.0, span);
+          breathGroup.scale.set(span, 1.0 + Math.sin(t * 32) * 0.16, 1.0 + Math.cos(t * 28) * 0.16);
+
+          shieldGroup.visible = true;
+          shieldGroup.position.set(shieldX, 14.0, 0.2);
+          shieldDisc.rotation.z = t * 1.4;
+          shieldRim.rotation.z = -t * 1.1;
+          const pulse = 0.94 + Math.sin(t * 24) * 0.08;
+          shieldGroup.scale.setScalar(pulse);
+
+          impactGroup.visible = true;
+          impactGroup.position.set(shieldX + 0.3, 14.0, 0.2);
+          impactOrb.scale.setScalar(0.75 + Math.sin(t * 30) * 0.2);
+          impactOrbM.color.set('#ffaa44');
+          for (const sr of shockRings) {
+            const u = (t * 2.2 + sr.offset) % 1;
+            sr.mesh.scale.setScalar(0.5 + u * 2.1);
+            sr.mat.opacity = (1 - u) * 0.72;
+          }
+          for (const sp of sparks) {
+            const u = (t * 2.4 + sp.ph) % 1;
+            sp.mesh.position.set(Math.abs(sp.vx) * u * 3.8, sp.vy * u * 4.5, sp.vz * u * 4.2);
+            sp.mat.opacity = (1 - u) * 0.9;
+          }
+          battleLight.color.set('#ff7a28');
+          battleLight.position.set(shieldX, 14.5, 4.5);
+          battleLight.intensity = 32 + Math.sin(t * 26) * 8;
+        }
+      } else if (p < 7.6) {
+        /* ── Phase 2 (3.6–7.6s)：踏浪突进！拳脚近身激斗 ── */
+        const u = (p - 3.6) / 4.0;
+        const dash = Math.sin(u * Math.PI);
+        ux = -9.2 + dash * 5.2;
+        kx = 9.4 - dash * 3.8;
+        const punch = Math.sin(u * Math.PI * 5.0);
+        uBody.rotation.y = punch * 0.34;
+        uBody.rotation.x = 0.22;
+        uArmR.rotation.set(-1.55 - Math.max(0, punch) * 0.45, -0.1, 0.15);
+        uArmR.userData.elbow.rotation.set(-0.2 - Math.max(0, -punch) * 0.9, 0, 0);
+        uArmL.rotation.set(-1.55 - Math.max(0, -punch) * 0.45, 0.1, -0.15);
+        uArmL.userData.elbow.rotation.set(-0.2 - Math.max(0, punch) * 0.9, 0, 0);
+        uLegL.rotation.x = Math.sin(u * Math.PI * 4) * 0.36;
+        uLegR.rotation.x = -Math.sin(u * Math.PI * 4) * 0.36;
+
+        // 怪兽挥爪还击 + 挨拳震颤
+        kArmL.rotation.set(-1.15 + Math.sin(u * Math.PI * 5) * 0.65, 0, -0.35);
+        kArmR.rotation.set(-1.15 - Math.sin(u * Math.PI * 5) * 0.65, 0, 0.35);
+        kHead.rotation.y = Math.sin(u * Math.PI * 5) * 0.28;
+        kJaw.rotation.x = 0.52;
+        tail1.rotation.y = Math.sin(t * 5.2) * 0.55;
+
+        // 拳劲交锋火星爆闪
+        if (dash > 0.55 && Math.abs(punch) > 0.65) {
+          impactGroup.visible = true;
+          impactGroup.position.set((ux + kx) * 0.5, 13.5, 0.3);
+          impactOrb.scale.setScalar(0.9);
+          impactOrbM.color.set('#ffe484');
+          for (const sp of sparks) {
+            const su = (t * 3.5 + sp.ph) % 1;
+            sp.mesh.position.set(sp.vx * su * 4.5, sp.vy * su * 4.5, sp.vz * su * 4.5);
+            sp.mat.opacity = (1 - su) * 0.92;
+          }
+          battleLight.color.set('#ffcf68');
+          battleLight.position.set((ux + kx) * 0.5, 13.8, 3.5);
+          battleLight.intensity = 28;
+        }
+      } else if (p < 12.8) {
+        /* ── Phase 3 (7.6–12.8s)：红灯急闪 → 蓄力 → 经典 L 型十字必杀「斯派修姆光线」！ ── */
+        const blink = Math.sin(t * 22.0) > 0;
+        timerM.color.set(blink ? '#ff2a3c' : '#6a1218');
+        timerM.emissive.set(blink ? '#ff1828' : '#2a0608');
+        timerM.emissiveIntensity = blink ? 3.2 : 0.4;
+
+        ux = -9.6;
+        if (p < 9.1) {
+          // 7.6–9.1s：双臂舒展集聚宇宙之光
+          const c = (p - 7.6) / 1.5;
+          const sweep = Math.sin(c * Math.PI * 0.5);
+          uArmL.rotation.set(-1.3 * sweep, 0.4 * (1 - sweep), -1.1 * (1 - sweep));
+          uArmR.rotation.set(-1.3 * sweep, -0.4 * (1 - sweep), 1.1 * (1 - sweep));
+          uArmL.userData.elbow.rotation.set(-0.4 * sweep, 0, 0);
+          uArmR.userData.elbow.rotation.set(-0.4 * sweep, 0, 0);
+          chargeOrb.visible = true;
+          chargeOrb.position.set(ux + 2.8, 14.2, 0.25);
+          chargeOrb.scale.setScalar(0.35 + c * 1.15);
+          chargeM.opacity = 0.25 + c * 0.65;
+          battleLight.color.set('#58e8ff');
+          battleLight.position.set(ux + 3.0, 14.2, 4.0);
+          battleLight.intensity = c * 28;
+        } else {
+          // 9.1–12.8s：经典 L 型十字姿势释放斯派修姆必杀光线！！
+          const bf = (p - 9.1) / 3.7;
+          const fade = bf > 0.88 ? (1 - bf) / 0.12 : 1.0;
+          // 右臂前举竖起、左臂横搭右腕形成经典 L 型「十」字斯派修姆光线姿！
+          uBody.rotation.x = 0.08;
+          uArmR.rotation.set(-0.68, -0.15, 0.18);
+          uArmR.userData.elbow.rotation.set(-1.72, 0, 0);
+          uArmL.rotation.set(-1.32, 0.55, -0.45);
+          uArmL.userData.elbow.rotation.set(-0.35, 0, 0.85);
+
+          // 怪兽中招剧烈震颤、仰头惨嚎后退！
+          const shake = Math.sin(t * 42.0) * 0.35 * fade;
+          kx = 9.4 + bf * 2.6 + shake;
+          kBody.rotation.x = -0.26 * fade;
+          kHead.rotation.x = -0.45 * fade;
+          kJaw.rotation.x = 0.72;
+          kArmL.rotation.set(-1.85, 0, -0.65);
+          kArmR.rotation.set(-1.85, 0, 0.65);
+
+          const startX = ux + 3.2;
+          const hitX = kx - 2.6;
+          const span = Math.max(2.0, hitX - startX);
+          beamGroup.visible = true;
+          beamGroup.position.set(startX, 14.3, 0.2);
+          const pulse = (0.92 + Math.sin(t * 36.0) * 0.14) * fade;
+          beamGroup.scale.set(span, pulse, pulse);
+          beamCoreM.opacity = 0.96 * fade;
+          beamAuraM.opacity = 0.64 * fade;
+          ringMat.opacity = 0.85 * fade;
+          for (let i = 0; i < beamRings.length; i++) {
+            const ru = (t * 2.6 + i / beamRings.length) % 1;
+            beamRings[i].position.x = ru;
+            beamRings[i].scale.set(1, 0.85 + Math.sin(ru * Math.PI) * 0.45, 0.85 + Math.sin(ru * Math.PI) * 0.45);
+          }
+
+          // 怪兽胸口爆裂光球 + 扩张冲击波 + 漫天火花
+          impactGroup.visible = true;
+          impactGroup.position.set(hitX, 14.1, 0.2);
+          impactOrb.scale.setScalar((1.45 + Math.sin(t * 32) * 0.35) * fade);
+          impactOrbM.color.set('#c4fbff');
+          impactOrbM.opacity = 0.9 * fade;
+          for (const sr of shockRings) {
+            const su = (t * 2.8 + sr.offset) % 1;
+            sr.mesh.scale.setScalar(0.8 + su * 3.4);
+            sr.mat.opacity = (1 - su) * 0.88 * fade;
+          }
+          for (const sp of sparks) {
+            const su = (t * 2.5 + sp.ph) % 1;
+            sp.mesh.position.set(sp.vx * su * 6.5, sp.vy * su * 6.5, sp.vz * su * 6.5);
+            sp.mat.opacity = (1 - su) * 0.95 * fade;
+          }
+          battleLight.color.set('#62ecff');
+          battleLight.position.set((startX + hitX) * 0.5, 14.6, 5.5);
+          battleLight.intensity = (46 + Math.sin(t * 30) * 10) * fade;
+        }
+      } else {
+        /* ── Phase 4 (12.8–16s)：余波火花消散，怪兽踉跄重整，光之巨人振臂护城 ── */
+        const r = (p - 12.8) / 3.2;
+        kx = 12.0 - r * 2.6;
+        kBody.rotation.x = -0.22 * (1 - r);
+        kHead.rotation.x = -0.32 * (1 - r);
+        // 奥特曼右拳上举致意后回到备战姿
+        const salute = Math.sin(r * Math.PI);
+        uArmR.rotation.set(-0.85 - salute * 1.9, -0.2, 0.32);
+        uArmR.userData.elbow.rotation.set(-0.65 * (1 - salute), 0, 0);
+        if (r < 0.65) {
+          impactGroup.visible = true;
+          impactGroup.position.set(kx - 2.0, 14.0 + r * 3.0, 0.2);
+          impactOrb.scale.setScalar(1.3 * (1 - r / 0.65));
+          impactOrbM.color.set('#ff8838');
+          impactOrbM.opacity = 0.65 * (1 - r / 0.65);
+          for (const sp of sparks) {
+            const su = (t * 1.4 + sp.ph) % 1;
+            sp.mesh.position.set(sp.vx * su * 5.5, sp.vy * su * 6.5, sp.vz * su * 5.5);
+            sp.mat.opacity = (1 - su) * (1 - r / 0.65) * 0.85;
+          }
+        }
+      }
+
+      ultra.position.x = ux;
+      kaiju.position.x = kx;
+
+      // 脚下激荡水花环随两人脚步实时跟随扩散
+      for (const sp of splashes) {
+        const u = (t * 0.95 + sp.ph) % 1;
+        sp.mesh.position.x = sp.bx < 0 ? ux : kx;
+        sp.mesh.scale.setScalar(0.85 + u * 2.15);
+        sp.mat.opacity = (1 - u) * 0.52;
+      }
+    });
+  }
+
+  /* ───────── 供「画中戏」直达面板调用的 9 处微剧情近景书签 ───────── */
   const STORY_VIGNETTES = [
     {
       id: 'rescue', era: '北宋', title: '虹桥抛缆救援',
@@ -1007,6 +1614,12 @@ export function buildMicroStories(scene, env) {
       sub: '白日滨水放风筝听民谣，入夜 36 机编队变幻飞虹与荷花',
       cam: { x: 158, y: 15.5, z: -6.0, az: -0.14, el: 0.10, dist: 76 },
       idealTod: 0.90, // 自动入夜看无人机编队+江面倒影
+    },
+    {
+      id: 'ultraman', era: '当代 · 特摄', title: '东方明珠 · 奥特曼激战怪兽',
+      sub: '熔岩吐息对决奥特光盾，红灯闪烁释放十字斯派修姆光线！',
+      cam: { x: 208.0, y: 15.0, z: -4.0, az: -0.14, el: 0.13, dist: 84 },
+      idealTod: 0.89, // 璀璨夜色下斯派修姆光线与东方明珠同框最炸裂
     },
   ];
 

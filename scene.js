@@ -410,8 +410,8 @@ for (const sp of [
   { x: -114, z: -2.6, dir: -1, speed: 0.72, kind: 'cargo', minX: -206, maxX: -94 },
   { x: -64, z: 2.2, dir: 1, speed: 1.05, kind: 'sampan', minX: -88, maxX: 8 },
   { x: 35, z: -2.2, dir: -1, speed: 0.95, kind: 'cargo', minX: 12, maxX: 108 },
-  { x: 140, z: 2.4, dir: 1, speed: 1.25, kind: 'sampan', minX: 112, maxX: 282 },
-  { x: 248, z: -2.6, dir: -1, speed: 1.15, kind: 'sampan', minX: 112, maxX: 282 },
+  { x: 140, z: 2.4, dir: 1, speed: 1.25, kind: 'sampan', minX: 112, maxX: 184 },
+  { x: 248, z: -2.6, dir: -1, speed: 1.15, kind: 'sampan', minX: 230, maxX: 282 },
 ]) {
   const b = buildRiverBoat(sp.kind);
   b.position.set(sp.x, 0.08, sp.z); b.rotation.y = sp.dir > 0 ? 0 : Math.PI;
@@ -1058,6 +1058,8 @@ const HOTSPOTS = [
     b: '与上游千年之前的北宋无柱木拱虹桥遥相呼应，白色双塔斜拉索云桥以现代工程美学飞跃同一条长河。' },
   { id: 'pavilion', p: [134, 18.0, 27.5], tag: '东方之冠 · 中国馆', t: '东方之冠 · 现代斗拱新生', src: '当代中国建筑精神',
     b: '七层逐级外挑的中国红倒锥斗拱巨冠，将北宋《营造法式》的斗拱结构化作当代地标雕塑，与对岸水韵巨蛋大剧院隔水对话。' },
+  { id: 'ultraman', p: [206.5, 22.0, 0.0], tag: '彩蛋 · 奥特曼打怪兽', t: '东方明珠 · 光之巨人激战怪兽', src: '当代特摄彩蛋',
+    b: '深渊熔岩巨兽现身汴河江湾，光之巨人凌波迎战：六边形奥特光盾硬抗火焰吐息、踏浪连拳格斗，胸口红灯急闪释放 L 型十字斯派修姆必杀光线！' },
   { id: 'pearl', p: [218, 42.0, -30.0], tag: '东方明珠 · 华夏天际', t: '东方明珠、中国尊与小蛮腰', src: '当代华夏城市天际线',
     b: '三斜撑巨柱与大小玉珠构成东方明珠经典剪影，旁倚古礼器造型的中国尊与双曲扭转的广州塔小蛮腰，入夜万千霓虹倾泻长河。' },
   { id: 'canton', p: [268, 38.0, -31.5], tag: '广州塔 · 小蛮腰', t: '小蛮腰双曲扭转塔与星河桥', src: '2020s 滨水天际',
@@ -1135,7 +1137,7 @@ function openCard(i) {
   HOTSPOTS.forEach((s, idx) => s.el.classList.toggle('active', idx === i));
   viewMode = 'scroll'; syncViewButtons();
   tPos.set(h.p[0], Math.max(2.2, h.p[1] - 2.4), h.p[2]);
-  tDist = (h.id === 'pearl' || h.id === 'canton') ? 92 : (h.id === 'pavilion' || h.id === 'pagoda') ? 66 : 38;
+  tDist = (h.id === 'pearl' || h.id === 'canton') ? 92 : h.id === 'ultraman' ? 84 : (h.id === 'pavilion' || h.id === 'pagoda') ? 66 : 38;
   tEl = 0.28;
 }
 function closeCard() {
@@ -2015,8 +2017,8 @@ function tick() {
   steamFerry.position.x += dt * 1.25;
   if (steamFerry.position.x > 4) steamFerry.position.x = -82;
   steamFerry.position.y = 0.08 + Math.sin(t * 1.4) * 0.04;
-  modernCruise.position.x -= dt * 1.65;
-  if (modernCruise.position.x < 118) modernCruise.position.x = 280;
+  modernCruise.position.x -= dt * 1.45;
+  if (modernCruise.position.x < 118) modernCruise.position.x = 182;
   modernCruise.position.y = 0.08 + Math.cos(t * 1.3) * 0.04;
 
   // 漂浮荷花河灯 & 升空孔明灯 & 点水涟漪 & 白鹭掠水
