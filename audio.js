@@ -255,6 +255,133 @@ export function createSoundscapeEngine(getState) {
     pluckGuqin(f * 1.5, 0.045, 1.4);
   }
 
+  // ── 互动专项拟真音效（即使未开长卷清音，点击触发彩蛋/烟花/大招/轻功时也自动唤醒发声） ──
+  function ensureSfxBus() {
+    init();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx.destination;
+  }
+
+  function playFireworkSfx() {
+    const dest = ensureSfxBus();
+    const now = ctx.currentTime;
+    // 升空尖啸
+    const osc = ctx.createOscillator();
+    const g1 = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(1680, now + 0.36);
+    g1.gain.setValueAtTime(0.001, now);
+    g1.gain.linearRampToValueAtTime(0.06, now + 0.08);
+    g1.gain.exponentialRampToValueAtTime(0.0005, now + 0.38);
+    osc.connect(g1).connect(dest);
+    osc.start(now); osc.stop(now + 0.4);
+    // 高空绽放低频轰鸣 + 细碎火花噼啪
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.9), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const env = Math.exp(-i / (ctx.sampleRate * 0.22));
+      d[i] = (Math.random() * 2 - 1) * env;
+    }
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(1100, now + 0.36);
+    flt.frequency.exponentialRampToValueAtTime(180, now + 1.2);
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.0001, now + 0.35);
+    g2.gain.linearRampToValueAtTime(0.28, now + 0.39);
+    g2.gain.exponentialRampToValueAtTime(0.0008, now + 1.25);
+    src.connect(flt).connect(g2).connect(dest);
+    src.start(now + 0.36);
+  }
+
+  function playUltramanBeamSfx() {
+    const dest = ensureSfxBus();
+    const now = ctx.currentTime;
+    // 经典胸口彩色计时器「叮咚—叮咚—」急促红灯警报
+    for (let k = 0; k < 3; k++) {
+      const t0 = now + k * 0.34;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(k % 2 === 0 ? 988 : 740, t0);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.11, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.26);
+      o.connect(g).connect(dest);
+      o.start(t0); o.stop(t0 + 0.28);
+    }
+    // 斯派修姆光线高能激光轰鸣（双锯齿波 + 滤波扫频）
+    const tBeam = now + 0.95;
+    for (const [f0, f1, tp] of [[180, 620, 'sawtooth'], [420, 1280, 'square']]) {
+      const o = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      o.type = tp;
+      o.frequency.setValueAtTime(f0, tBeam);
+      o.frequency.exponentialRampToValueAtTime(f1, tBeam + 0.35);
+      o.frequency.linearRampToValueAtTime(f1 * 0.86, tBeam + 2.6);
+      flt.type = 'bandpass'; flt.frequency.value = 1050; flt.Q.value = 1.6;
+      g.gain.setValueAtTime(0.0001, tBeam);
+      g.gain.linearRampToValueAtTime(0.085, tBeam + 0.14);
+      g.gain.setValueAtTime(0.075, tBeam + 2.2);
+      g.gain.exponentialRampToValueAtTime(0.0005, tBeam + 2.9);
+      o.connect(flt).connect(g).connect(dest);
+      o.start(tBeam); o.stop(tBeam + 2.95);
+    }
+  }
+
+  function playSwordSfx() {
+    const dest = ensureSfxBus();
+    const now = ctx.currentTime;
+    // 金属长剑交鸣「铛——！」
+    for (const [freq, amp, dec] of [[1860, 0.09, 0.7], [3120, 0.06, 0.55], [4680, 0.04, 0.35]]) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(freq, now);
+      o.frequency.exponentialRampToValueAtTime(freq * 0.96, now + dec);
+      g.gain.setValueAtTime(amp, now);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + dec);
+      o.connect(g).connect(dest);
+      o.start(now); o.stop(now + dec + 0.05);
+    }
+  }
+
+  function playTreasureSfx() {
+    const dest = ensureSfxBus();
+    const now = ctx.currentTime;
+    // 五声玉磬喜悦集印和弦
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const t0 = now + i * 0.09;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.11, t0 + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0006, t0 + 0.85);
+      o.connect(g).connect(dest);
+      o.start(t0); o.stop(t0 + 0.9);
+    });
+  }
+
+  function playQinggongSfx() {
+    const dest = ensureSfxBus();
+    const now = ctx.currentTime;
+    // 轻功破风腾空呼啸声
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.42), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / d.length) * Math.PI);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'bandpass';
+    flt.frequency.setValueAtTime(420, now);
+    flt.frequency.exponentialRampToValueAtTime(1450, now + 0.35);
+    flt.Q.value = 2.4;
+    const g = ctx.createGain(); g.gain.value = 0.14;
+    src.connect(flt).connect(g).connect(dest);
+    src.start(now);
+  }
+
   function toggle(force) {
     init();
     on = typeof force === 'boolean' ? force : !on;
@@ -315,5 +442,10 @@ export function createSoundscapeEngine(getState) {
     pluckGuqin,
     playSkyLanternChime,
     playPetalRustle,
+    playFireworkSfx,
+    playUltramanBeamSfx,
+    playSwordSfx,
+    playTreasureSfx,
+    playQinggongSfx,
   };
 }

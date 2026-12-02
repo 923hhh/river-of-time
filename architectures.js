@@ -1169,3 +1169,222 @@ export function buildStarlightFootbridge(baseY = 0.48) {
   }
   return g;
 }
+
+/* 18. 北宋「临河重檐四角水榭 / 醉翁亭」（青石水台 + 朱漆廊柱 + 重檐攒尖起翘青瓦顶 + 鎏金宝顶） */
+export function buildSongWaterPavilion() {
+  const g = new THREE.Group();
+  const stoneM = matTex('masonry', '#c2b9a5', [2, 1]);
+  const vermM = matTex('wood', '#962e22', [1, 2]);
+  const woodD = matTex('wood', '#4a3220', [1, 1]);
+  const roofM = matTex('tile', '#4d565b', [3, 2]);
+  const goldM = mat('#d2a64c', { roughness: 0.34, metalness: 0.65 });
+
+  // 水中青石基台与栏杆
+  const base = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.15, 6.8), stoneM);
+  base.position.y = 0.22; base.castShadow = base.receiveShadow = true; g.add(base);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.16, 7.2), stoneM);
+  deck.position.y = 0.85; deck.receiveShadow = true; g.add(deck);
+
+  // 四角朱漆立柱 + 美人靠栏杆 + 檐枋
+  const h1 = 3.2;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, h1, 10), vermM);
+      col.position.set(sx * 2.55, 0.92 + h1 * 0.5, sz * 2.55);
+      col.castShadow = true; g.add(col);
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.1, 0.1), vermM);
+    const a = (i * Math.PI) / 2;
+    rail.position.set(Math.sin(a) * 2.55, 1.65, Math.cos(a) * 2.55);
+    rail.rotation.y = a; g.add(rail);
+  }
+  // 下层重檐攒尖顶
+  const roof1 = new THREE.Mesh(new THREE.ConeGeometry(5.2, 1.85, 4), roofM);
+  roof1.rotation.y = Math.PI / 4;
+  roof1.position.y = 0.92 + h1 + 0.82; roof1.castShadow = true; g.add(roof1);
+
+  // 上层收分明楼 + 攒尖大顶 + 鎏金葫芦宝顶
+  const upBody = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.45, 3.3), matTex('wall', '#efe4ce', [2, 1]));
+  upBody.position.y = 0.92 + h1 + 1.85; g.add(upBody);
+  const roof2 = new THREE.Mesh(new THREE.ConeGeometry(3.8, 2.25, 4), roofM);
+  roof2.rotation.y = Math.PI / 4;
+  roof2.position.y = 0.92 + h1 + 3.4; roof2.castShadow = true; g.add(roof2);
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), goldM);
+  finial.position.y = 0.92 + h1 + 4.65; g.add(finial);
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.55, 8), goldM);
+  spire.position.y = 0.92 + h1 + 5.05; g.add(spire);
+  return g;
+}
+
+/* 19. 央视总部大楼「大裤衩」（双内倾斜塔 + 顶部 90° L 型巨型悬挑空中连桥 + 斜交钢网立面，高 ~54m） */
+export function buildCCTVHeadquarters() {
+  const g = new THREE.Group();
+  const glassM = makeCurtainWallMat('#8ca4b8');
+  const gridM = mat('#2a343e', { roughness: 0.42, metalness: 0.62 });
+  const plinthM = mat('#c8c5bc', { roughness: 0.82 });
+  const glowLineM = new THREE.MeshStandardMaterial({
+    color: '#ffe0a2', emissive: new THREE.Color('#ffbe62'), emissiveIntensity: 0.25, roughness: 0.25,
+  });
+  LANTERN_MATS.push(glowLineM);
+
+  // 基座连廊平台
+  const base = new THREE.Mesh(new THREE.BoxGeometry(28.0, 2.4, 22.0), plinthM);
+  base.position.y = 1.2; base.receiveShadow = base.castShadow = true; g.add(base);
+
+  // 左、右两座标志性 6° 相对内倾巨塔（呈经典倒 U / 门字形雕塑张力）
+  const legH = 44.0;
+  for (const sx of [-1, 1]) {
+    const leg = new THREE.Group();
+    leg.position.set(sx * 8.4, 2.2, sx * 1.4);
+    leg.rotation.z = sx * 0.115; // 两塔顶部向中轴倾斜聚拢！
+    leg.rotation.x = -sx * 0.04;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(7.2, legH, 8.8), glassM);
+    body.position.y = legH * 0.5; body.castShadow = true; body.receiveShadow = true; leg.add(body);
+    // 标志性不规则菱形/横斜结构钢网外骨架
+    for (let k = 1; k <= 6; k++) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(7.45, 0.36, 9.05), gridM);
+      band.position.y = (k / 7) * legH; leg.add(band);
+    }
+    const diag = new THREE.Mesh(new THREE.BoxGeometry(0.32, legH * 1.02, 9.08), gridM);
+    diag.position.y = legH * 0.5; diag.rotation.z = sx * 0.14; leg.add(diag);
+    g.add(leg);
+  }
+
+  // 顶部标志性 90° L 型巨型悬挑空中连桥（跨度 26m，探出深 15m！）
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(25.2, 9.8, 9.6), glassM);
+  bridge.position.set(-1.5, 45.2, 0.2); bridge.castShadow = true; g.add(bridge);
+  const cantilever = new THREE.Mesh(new THREE.BoxGeometry(9.6, 9.8, 13.5), glassM);
+  cantilever.position.set(-9.3, 45.2, 5.2); cantilever.castShadow = true; g.add(cantilever);
+
+  // 悬挑顶缘发光金线与暗钢框架
+  const topRim1 = new THREE.Mesh(new THREE.BoxGeometry(25.6, 0.45, 9.9), glowLineM);
+  topRim1.position.set(-1.5, 50.25, 0.2); g.add(topRim1);
+  const topRim2 = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.45, 13.8), glowLineM);
+  topRim2.position.set(-9.3, 50.25, 5.2); g.add(topRim2);
+  const botRim = new THREE.Mesh(new THREE.BoxGeometry(25.5, 0.42, 9.8), gridM);
+  botRim.position.set(-1.5, 40.2, 0.2); g.add(botRim);
+
+  const sg = makeEraSignMesh('中央电视塔总部', 6.4, 1.05, { bg: '#141c26', fg: '#f4e8ce', border: '#c9a658', glow: true });
+  sg.position.set(0, 3.6, 11.2); g.add(sg);
+  return g;
+}
+
+/* 20. 国家体育场「鸟巢」（椭圆马鞍形双曲钢网穹壳 + 中国红内碗 + 合并单 Draw-Call 交错钢架） */
+export function buildBirdsNestStadium(name = '华夏体育场 · 鸟巢') {
+  const g = new THREE.Group();
+  const plinthM = mat('#d6d2c8', { roughness: 0.82 });
+  const redBowlM = new THREE.MeshStandardMaterial({
+    color: '#a8231c', emissive: new THREE.Color('#8f1a14'), emissiveIntensity: 0.28, roughness: 0.55, side: THREE.DoubleSide,
+  });
+  LANTERN_MATS.push(redBowlM);
+
+  // 宽阔椭圆体育广场基座
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(16.2, 16.8, 0.65, 36), plinthM);
+  base.scale.set(1.18, 1, 0.84); base.position.y = 0.325; base.receiveShadow = true; g.add(base);
+
+  // 中国红内碗体育看台壳体
+  const bowlGeo = new THREE.CylinderGeometry(13.2, 14.5, 9.2, 32, 4, true);
+  const bPos = bowlGeo.attributes.position;
+  for (let i = 0; i < bPos.count; i++) {
+    const x = bPos.getX(i), y = bPos.getY(i), z = bPos.getZ(i);
+    const ang = Math.atan2(z, x);
+    // 马鞍形起伏顶缘（东西两侧高起，南北略低）
+    const saddle = (y > 0) ? Math.cos(ang * 2) * 2.2 : 0;
+    bPos.setXYZ(i, x * 1.16, y + 4.8 + saddle, z * 0.82);
+  }
+  bowlGeo.computeVertexNormals();
+  const bowl = new THREE.Mesh(bowlGeo, redBowlM);
+  g.add(bowl);
+
+  // 单 Draw-Call 合并的「鸟巢」交错灰色巨钢网格外壳（48 根斜交马鞍形钢梁！）
+  const positions = [], indices = [];
+  let vc = 0;
+  function addBeam(pA, pB, hw) {
+    const d = new THREE.Vector3().subVectors(pB, pA);
+    const n1 = new THREE.Vector3(-d.z, 0, d.x).normalize().multiplyScalar(hw);
+    const n2 = new THREE.Vector3().crossVectors(d, n1).normalize().multiplyScalar(hw);
+    for (const n of [n1, n2]) {
+      const a = pA.clone().sub(n), b = pA.clone().add(n);
+      const c = pB.clone().add(n), e = pB.clone().sub(n);
+      positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, e.x, e.y, e.z);
+      indices.push(vc, vc + 1, vc + 2, vc, vc + 2, vc + 3);
+      vc += 4;
+    }
+  }
+  const nestPt = (ang, u) => {
+    const rx = (15.4 - u * 1.6 + Math.sin(u * Math.PI) * 1.2) * 1.18;
+    const rz = (15.4 - u * 1.6 + Math.sin(u * Math.PI) * 1.2) * 0.84;
+    const y = 0.6 + u * (10.6 + Math.cos(ang * 2) * 2.6);
+    return new THREE.Vector3(Math.cos(ang) * rx, y, Math.sin(ang) * rz);
+  };
+  const strands = 24, steps = 6;
+  for (const dir of [-1, 1]) {
+    for (let i = 0; i < strands; i++) {
+      const a0 = (i / strands) * Math.PI * 2;
+      for (let s = 0; s < steps; s++) {
+        const u0 = s / steps, u1 = (s + 1) / steps;
+        addBeam(nestPt(a0 + dir * u0 * 0.95, u0), nestPt(a0 + dir * u1 * 0.95, u1), 0.24);
+      }
+    }
+  }
+  // 顶部马鞍形椭圆环梁
+  for (let i = 0; i < 36; i++) {
+    const a0 = (i / 36) * Math.PI * 2, a1 = ((i + 1) / 36) * Math.PI * 2;
+    addBeam(nestPt(a0, 1), nestPt(a1, 1), 0.34);
+  }
+  const nestGeo = new THREE.BufferGeometry();
+  nestGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  nestGeo.setIndex(indices);
+  nestGeo.computeVertexNormals();
+  const nestMesh = new THREE.Mesh(nestGeo, new THREE.MeshStandardMaterial({
+    color: '#c8cfd6', roughness: 0.42, metalness: 0.58, side: THREE.DoubleSide,
+  }));
+  nestMesh.castShadow = true;
+  g.add(nestMesh);
+
+  const sg = makeEraSignMesh(name, 5.8, 0.96, { bg: '#6e1913', fg: '#ffe7b0', border: '#e0b45c', glow: true });
+  sg.position.set(0, 2.2, 14.5); g.add(sg);
+  return g;
+}
+
+/* 21. 上海中心式螺旋摩天超塔（120° 连续盘旋渐变圆角三角玻璃幕墙 + 发光螺旋中庭丝带，高 ~82m！） */
+export function buildShanghaiTower(opts = {}) {
+  const g = new THREE.Group();
+  const H = opts.h ?? 82;
+  const glassM = makeCurtainWallMat('#a9d2e6');
+  const finM = mat('#dce6ee', { roughness: 0.3, metalness: 0.55 });
+  const spiralGlow = new THREE.MeshStandardMaterial({
+    color: '#9ceeff', emissive: new THREE.Color('#48d6ff'), emissiveIntensity: 0.32, roughness: 0.2,
+  });
+  LANTERN_MATS.push(spiralGlow);
+
+  const tiers = 14;
+  const th = H / tiers;
+  for (let i = 0; i < tiers; i++) {
+    const u0 = i / tiers, u1 = (i + 1) / tiers;
+    const r0 = 8.4 * (1 - u0 * 0.46);
+    const r1 = 8.4 * (1 - u1 * 0.46);
+    const twist = u0 * Math.PI * 0.68; // 122° 经典上海中心连续螺旋扭角
+    // 6 边微圆角模拟三弧边圆角三角形截面
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, th + 0.14, 6), glassM);
+    seg.scale.set(1.06, 1, 0.92);
+    seg.position.y = u0 * H + th * 0.5;
+    seg.rotation.y = twist;
+    seg.castShadow = i < 6; seg.receiveShadow = true;
+    g.add(seg);
+
+    // 标志性盘旋上升的发光空中花园中庭丝带与银白金属环
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(r1 + 0.18, r1 + 0.18, 0.26, 6), i % 2 === 0 ? spiralGlow : finM);
+    ring.scale.set(1.07, 1, 0.93);
+    ring.position.y = u1 * H;
+    ring.rotation.y = twist + 0.08;
+    g.add(ring);
+  }
+  // 顶部标志性斜切风洞皇冠
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.5, 4.8, 6), spiralGlow);
+  crown.position.y = H + 2.1; crown.rotation.y = Math.PI * 0.7; crown.rotation.z = 0.12;
+  g.add(crown);
+  return g;
+}

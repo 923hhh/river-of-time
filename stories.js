@@ -1323,6 +1323,8 @@ export function buildMicroStories(scene, env) {
 
     /* ── 4. 18秒硬核特摄战斗编舞（蓄力 → 爆发突进 → 命中顿帧 Hit-Stop → 沉重击退 → 奥特飞踢 → 十字必杀光线） ── */
     const CYCLE = 18.0;
+    let ultraPhaseOffset = 0;
+    let lastUltraT = 0;
     const easeOut = (x) => 1 - Math.pow(1 - THREE.MathUtils.clamp(x, 0, 1), 3);
     const easeInOut = (x) => { const c = THREE.MathUtils.clamp(x, 0, 1); return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2; };
     const setSparkBurst = (cx, cy, cz, u, radius, col) => {
@@ -1343,7 +1345,8 @@ export function buildMicroStories(scene, env) {
     };
 
     updaters.push((t) => {
-      const p = t % CYCLE;
+      lastUltraT = t;
+      const p = (t + ultraPhaseOffset) % CYCLE;
 
       beamGroup.visible = false;
       shieldGroup.visible = false;
@@ -1607,6 +1610,10 @@ export function buildMicroStories(scene, env) {
         sp.mat.opacity = (1 - u) * 0.55;
       }
     });
+    scene.userData.triggerUltramanUlt = () => {
+      // 立即跳转至 9.2s 红灯急闪蓄能 → 释放 L 型十字斯派修姆必杀光线！
+      ultraPhaseOffset = ((9.2 - (lastUltraT % CYCLE)) + CYCLE) % CYCLE;
+    };
   }
 
   /* ============================================================================
@@ -1966,13 +1973,25 @@ export function buildMicroStories(scene, env) {
     });
   }
 
-  /* ───────── 供「画中戏」直达面板调用的 10 处微剧情近景书签 ───────── */
+  /* ───────── 供「画中戏」直达面板调用的 14 处微剧情近景书签 ───────── */
   const STORY_VIGNETTES = [
     {
       id: 'wuxia', era: '北宋 · 武侠', title: '虹桥坊 · 飞檐剑影对决',
       sub: '白衣剑客与玄衣刀客于虹桥坊前疾剑交锋、轻功凌空对斩、月牙剑气破空',
       cam: { x: -142.0, y: 2.3, z: -15.0, az: 0.58, el: 0.24, dist: 17 },
       idealTod: null,
+    },
+    {
+      id: 'dragon', era: '北宋 · 竞渡', title: '汴河双龙舟竞渡',
+      sub: '红金与青玉双龙舟击鼓竞渡、十二木桨齐划破浪飞驰',
+      cam: { x: -178.0, y: 2.2, z: 0.8, az: 0.35, el: 0.28, dist: 34 },
+      idealTod: 0.36,
+    },
+    {
+      id: 'ironflower', era: '北宋 · 非遗', title: '孙羊正店上元打铁花',
+      sub: '夜色下铁水凌空击打化作满江金色流星雨，辉映五楼彩楼欢门',
+      cam: { x: -109.5, y: 5.5, z: -12.0, az: 0.22, el: 0.20, dist: 32 },
+      idealTod: 0.90,
     },
     {
       id: 'rescue', era: '北宋', title: '虹桥抛缆救援',
@@ -1993,6 +2012,12 @@ export function buildMicroStories(scene, env) {
       idealTod: null,
     },
     {
+      id: 'noir', era: '民国 · 谍影', title: '戏院暗夜特工屋顶追逐',
+      sub: '大光明戏院与骑楼屋顶风衣特工飞檐跃巷，复古爵士探照灯划破夜空',
+      cam: { x: -69.0, y: 11.5, z: -20.5, az: 0.18, el: 0.18, dist: 34 },
+      idealTod: 0.89,
+    },
+    {
       id: 'clockdoves', era: '民国', title: '钟楼报时与白鸽绕飞',
       sub: '交通银行大钟指针随时辰走动，和平鸽绕青铜穹顶盘旋',
       cam: { x: -43.5, y: 12.2, z: -20.0, az: 0.22, el: 0.18, dist: 30 },
@@ -2005,10 +2030,16 @@ export function buildMicroStories(scene, env) {
       idealTod: null,
     },
     {
+      id: 'train80', era: '80年代 · 青春', title: '绿皮火车与街头霹雳舞',
+      sub: '东风绿皮火车鸣笛吐烟掠过高架，人民百货旁大砖头录音机霹雳斗舞',
+      cam: { x: 48.0, y: 7.5, z: -26.0, az: 0.14, el: 0.28, dist: 54 },
+      idealTod: 0.42,
+    },
+    {
       id: 'cinema', era: '80年代', title: '露天胶片电影放映场',
       sub: '双盘放映机投射暖白光柱，黑白老电影伴街坊摇扇乘凉',
       cam: { x: 50.5, y: 2.3, z: 22.6, az: 2.86, el: 0.22, dist: 23 },
-      idealTod: 0.87, // 自动入夜看放映光束最震撼
+      idealTod: 0.87,
     },
     {
       id: 'chess', era: '80年代', title: '梧桐树下象棋对弈',
@@ -2020,13 +2051,19 @@ export function buildMicroStories(scene, env) {
       id: 'drone', era: '当代', title: '江畔弹唱与夜空无人机',
       sub: '白日滨水放风筝听民谣，入夜 36 机编队变幻飞虹与荷花',
       cam: { x: 158, y: 15.5, z: -6.0, az: -0.14, el: 0.10, dist: 76 },
-      idealTod: 0.90, // 自动入夜看无人机编队+江面倒影
+      idealTod: 0.90,
+    },
+    {
+      id: 'expo', era: '当代 · 全家福', title: '鸟巢大裤衩 · 复兴号与烟花',
+      sub: '上海中心螺旋塔、央视总部大裤衩与鸟巢体育场同框，复兴号高铁穿行烟花夜空',
+      cam: { x: 320.0, y: 22.0, z: -16.0, az: -0.14, el: 0.18, dist: 132 },
+      idealTod: 0.90,
     },
     {
       id: 'ultraman', era: '当代 · 特摄', title: '东方明珠 · 奥特曼激战怪兽',
-      sub: '熔岩吐息对决奥特光盾，红灯闪烁释放十字斯派修姆光线！',
-      cam: { x: 208.0, y: 15.0, z: -4.0, az: -0.14, el: 0.13, dist: 84 },
-      idealTod: 0.89, // 璀璨夜色下斯派修姆光线与东方明珠同框最炸裂
+      sub: '熔岩吐息对决奥特光盾，奥特飞踢重拳顿帧，红灯急闪释放十字斯派修姆光线！',
+      cam: { x: 205.0, y: 15.0, z: -4.0, az: -0.14, el: 0.13, dist: 84 },
+      idealTod: 0.89,
     },
   ];
 

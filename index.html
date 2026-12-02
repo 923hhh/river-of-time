@@ -1255,7 +1255,7 @@
     .brand-sub { font-size: 10.5px; margin-top: 2px; }
     .mini-bar { justify-content: space-between; width: 100%; padding: 5px 6px; }
     .mini-bar .tool-btn { padding: 5px 10px; font-size: 11.5px; letter-spacing: 0.08em; }
-    #curateDrawer, #storyDrawer {
+    #curateDrawer, #storyDrawer, #treasureDrawer {
       top: 112px; right: 10px; left: 10px; width: auto;
       max-height: calc(100vh - 245px);
     }
@@ -1276,6 +1276,62 @@
     #studioBar { max-width: 94vw; overflow-x: auto; bottom: 12px; }
     #exhibitCaption { right: 14px; padding: 14px 10px; }
     #exCapLine { font-size: 16px; }
+  }
+  /* ───── 千年寻宝集印抽屉 & 轻功第一人称提示条 ───── */
+  #treasureDrawer {
+    position: fixed;
+    top: 72px;
+    right: 22px;
+    width: 318px;
+    max-height: calc(100vh - 210px);
+    overflow-y: auto;
+    z-index: 27;
+    background: var(--paper-bg);
+    border: 1px solid var(--paper-border);
+    border-radius: 10px;
+    box-shadow: 0 14px 36px rgba(18, 13, 8, 0.24);
+    backdrop-filter: blur(12px);
+    padding: 13px 14px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px);
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  #treasureDrawer.open { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .egg-item {
+    width: 100%; text-align: left; background: rgba(140,104,64,0.06);
+    border: 1px solid rgba(140,104,64,0.18); border-radius: 7px;
+    padding: 8px 10px; margin-bottom: 7px; cursor: pointer;
+    color: var(--ink); font-family: inherit; transition: all .18s;
+  }
+  .egg-item:hover { background: rgba(168,54,40,0.10); border-color: rgba(168,54,40,0.38); }
+  .egg-item.found { background: rgba(168,54,40,0.11); border-color: rgba(168,54,40,0.45); }
+  .egg-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .egg-name { font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; }
+  .egg-badge { font-size: 10.5px; padding: 1px 6px; border-radius: 3px; background: rgba(130,104,70,0.15); color: var(--ink-soft); }
+  .egg-item.found .egg-badge { background: var(--seal); color: #f8efdc; }
+  .egg-hint { font-size: 11px; color: var(--ink-soft); line-height: 1.45; }
+  #treasureSealBanner {
+    display: none; text-align: center; padding: 10px; margin-top: 6px;
+    border: 1.5px solid #c99b3c; border-radius: 8px;
+    background: linear-gradient(135deg, rgba(168,42,32,0.16), rgba(212,166,68,0.22));
+    color: #7c1f16; font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+  }
+  #treasureSealBanner.unlocked { display: block; }
+  #fpHud {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    z-index: 30; display: none; align-items: center; gap: 12px;
+    padding: 9px 16px; border-radius: 99px;
+    background: rgba(24, 19, 14, 0.84); color: #f6ead4;
+    border: 1px solid rgba(226, 186, 110, 0.45);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(10px); font-size: 12px; letter-spacing: 0.06em;
+  }
+  body.fp-mode #fpHud { display: flex; }
+  body.fp-mode #dock, body.fp-mode #hintBar { opacity: 0 !important; pointer-events: none !important; }
+  #fpExitBtn {
+    background: var(--seal); color: #fbf2df; border: none; border-radius: 99px;
+    padding: 4px 12px; font-size: 11.5px; cursor: pointer; font-family: inherit;
   }
 </style>
 </head>
@@ -1366,9 +1422,18 @@
       </div>
     </div>
     <div class="cur-sec">
-      <div class="cur-label">四 · 艺境雅集</div>
+      <div class="cur-label">四 · 奇观玩法与彩蛋</div>
       <div class="cur-grid-2">
-        <button class="tool-btn" id="storyBtn" title="近景直达四代十景「画中戏」微剧情">画中戏 · 十景</button>
+        <button class="tool-btn" id="qinggongBtn" title="第一人称 WASD 踏街 + 空格轻功二段跳上屋顶（快捷键 F）">轻功漫游</button>
+        <button class="tool-btn" id="fireworkBtn" title="在当前天际燃放中式定制烟花">燃放烟花</button>
+        <button class="tool-btn" id="ultraUltBtn" title="直达东方明珠，一键召唤奥特曼红灯蓄能十字光线大招！">奥特曼大招</button>
+        <button class="tool-btn" id="treasureBtn" title="寻找隐藏在四个时代的 8 枚趣味彩蛋解锁大藏家金印">寻宝集印 0/8</button>
+      </div>
+    </div>
+    <div class="cur-sec">
+      <div class="cur-label">五 · 艺境雅集</div>
+      <div class="cur-grid-2">
+        <button class="tool-btn" id="storyBtn" title="近景直达四代十四景「画中戏」微剧情">画中戏 · 十四景</button>
         <button class="tool-btn" id="studioBtn" title="团扇/长卷/立轴取景并落个人私印保存">拍画 · 签印</button>
         <button class="tool-btn" id="zenBtn" title="隐去全部界面，禅意纯享（快捷键 H）">禅境纯享</button>
         <button class="tool-btn" id="introBtn" title="回到展卷序幕">重回序幕</button>
@@ -1377,8 +1442,22 @@
   </div>
 </aside>
 
-<div id="hintBar">点水面放荷花河灯奏古琴 · 点夜空放飞孔明灯 · 点树冠震落飞花寒雪 · 点「展厅」享美术馆自动巡展</div>
+<div id="hintBar">点水面放荷花河灯 · 点夜空放中式烟花与孔明灯 · 寻 8 枚隐藏彩蛋 · 按 F 键开启轻功第一人称漫游</div>
 <button id="zenExit">退出禅境 (H)</button>
+<div id="fpHud">
+  <span>轻功漫游：WASD 踏街 · 拖拽环顾 · 空格轻功二段跳上屋顶</span>
+  <button id="fpExitBtn">退回长卷 (Esc)</button>
+</div>
+
+<!-- 千年寻宝集印面板 -->
+<aside id="treasureDrawer" aria-label="千年寻宝集印">
+  <div class="story-head">
+    <span class="story-head-title">千年寻宝 · 彩蛋集印</span>
+    <span class="story-head-sub" id="treasureCount">0 / 8</span>
+  </div>
+  <div id="treasureList"></div>
+  <div id="treasureSealBanner">【 千年寻宝大藏家 · 隐藏金印已解锁 】</div>
+</aside>
 
 <!-- 美术馆「展厅大片」自动策展与录制层 -->
 <section id="exhibitOverlay" aria-label="展厅自动巡展">
