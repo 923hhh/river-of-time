@@ -1755,12 +1755,52 @@ const qinggongBtn = document.getElementById('qinggongBtn');
 const fpExitBtn = document.getElementById('fpExitBtn');
 
 function getFpFloorY(x, z) {
-  // 允许轻功跳上沿岸屋顶（z 在建筑带 ±18..±27 之间时可踩踏飞檐屋顶！）
-  if (Math.abs(z) > 18.2 && Math.abs(z) < 27.5) {
-    if (x < -92) return GROUND_Y + 6.8;      // 北宋瓦顶
-    if (x < 10)  return GROUND_Y + 9.6;      // 民国骑楼屋顶
-    if (x < 110) return GROUND_Y + 11.2;     // 80年代楼顶
-    return GROUND_Y + 6.2;                   // 当代艺术馆屋顶
+  // 1. 北宋无柱木拱虹桥（精准旋转至桥身局部坐标，严格贴合 bridgeArcY 拱形桥面零穿模！）
+  const dx0 = x + 142, dz0 = z;
+  const cR = Math.cos(-BRIDGE_CFG.rotY), sR = Math.sin(-BRIDGE_CFG.rotY);
+  const blx = dx0 * cR - dz0 * sR;
+  const blz = dx0 * sR + dz0 * cR;
+  const halfSpan = BRIDGE_CFG.span * 0.5;
+  if (Math.abs(blx) <= BRIDGE_CFG.width * 0.5 + 0.35 && Math.abs(blz) <= halfSpan + 1.8) {
+    if (Math.abs(blz) <= halfSpan) {
+      const u = THREE.MathUtils.clamp((blz + halfSpan) / BRIDGE_CFG.span, 0, 1);
+      return bridgeArcY(u) + BRIDGE_CFG.deckThick * 0.5 + 0.06;
+    }
+    // 桥头引坡平滑衔接青石地面
+    const rampK = 1 - Math.min(1, (Math.abs(blz) - halfSpan) / 1.8);
+    const edgeY = bridgeArcY(blz < 0 ? 0 : 1) + BRIDGE_CFG.deckThick * 0.5 + 0.06;
+    return THREE.MathUtils.lerp(GROUND_Y, edgeY, rampK);
+  }
+
+  // 2. 民国钢桁架桥 (x=-40) / 80s人民大桥 (x=60) / 当代斜拉云桥 (x=158) 桥面与引坡
+  const flatBridges = [
+    { cx: -40, hw: 2.85, hs: 9.3, ramp: 2.3, top: GROUND_Y + 1.58 },
+    { cx:  60, hw: 3.15, hs: 9.3, ramp: 2.3, top: GROUND_Y + 1.44 },
+    { cx: 158, hw: 3.25, hs: 9.5, ramp: 2.4, top: GROUND_Y + 1.70 },
+  ];
+  for (const b of flatBridges) {
+    if (Math.abs(x - b.cx) <= b.hw && Math.abs(z) <= b.hs + b.ramp) {
+      if (Math.abs(z) <= b.hs) return b.top;
+      const rk = 1 - Math.min(1, (Math.abs(z) - b.hs) / b.ramp);
+      return THREE.MathUtils.lerp(GROUND_Y, b.top, rk);
+    }
+  }
+
+  // 3. 当代东湾星河双弧步行桥 (x=234) 弧形桥面
+  if (Math.abs(x - 234) <= 2.45 && Math.abs(z) <= 10.6) {
+    const u = THREE.MathUtils.clamp((z + 9.8) / 19.6, 0, 1);
+    return GROUND_Y + 0.52 + Math.sin(u * Math.PI) * 1.45;
+  }
+
+  // 4. 汴河水面（未在桥上时触发「轻功水上漂」凌波踏浪！）
+  if (Math.abs(z) < 7.55) return 0.16;
+
+  // 5. 沿岸建筑屋顶面（需空格轻功跳起才可登顶，平地行走自动墙体碰撞不穿墙！）
+  if (Math.abs(z) > 18.4 && Math.abs(z) < 27.5) {
+    if (x < -92) return GROUND_Y + 6.9;      // 北宋瓦顶
+    if (x < 10)  return GROUND_Y + 9.7;      // 民国骑楼屋顶
+    if (x < 110) return GROUND_Y + 11.4;     // 80年代楼顶
+    return GROUND_Y + 6.4;                   // 当代艺术馆屋顶
   }
   return GROUND_Y;
 }
@@ -1773,9 +1813,9 @@ function enterQinggong(startX, startZ) {
   camera.fov = 52; camera.updateProjectionMatrix();
   const sx = startX ?? THREE.MathUtils.clamp(camTarget.x, -195, 345);
   const sz = startZ ?? -12.4;
-  fpPos.set(sx, GROUND_Y, sz);
+  fpPos.set(sx, getFpFloorY(sx, sz), sz);
   fpVelY = 0; fpJumps = 0;
-  fpYaw = -Math.PI * 0.5; fpPitch = 0.04;
+  fpYaw = Math.abs(sz) < 10 ? 0 : -Math.PI * 0.5; fpPitch = 0.04;
   showToast('已进入轻功漫游：WASD 踏街 · 空格轻功二段跳上屋顶！');
 }
 function exitQinggong() {
@@ -1993,23 +2033,38 @@ function tick() {
     if (Math.abs(railTarget - railNow) > 0.0002) applyScrollRail(railNow);
   }
 
-  // 第一人称踏街 & 宋式「飞檐轻功二段跳」漫游物理
+  // 第一人称踏街 & 宋式「飞檐轻功二段跳」漫游物理（精准贴合五座大桥桥面 + 建筑防穿墙碰撞！）
   if (!introOpen && viewMode === 'qinggong') {
     const walkSpd = (keysDown.has('shift') ? 17.5 : 10.5) * dt;
     const fwdX = Math.sin(fpYaw), fwdZ = Math.cos(fpYaw);
     const rgtX = -Math.cos(fpYaw), rgtZ = Math.sin(fpYaw);
-    if (keysDown.has('w') || keysDown.has('arrowup'))    { fpPos.x += fwdX * walkSpd; fpPos.z += fwdZ * walkSpd; }
-    if (keysDown.has('s') || keysDown.has('arrowdown'))  { fpPos.x -= fwdX * walkSpd; fpPos.z -= fwdZ * walkSpd; }
-    if (keysDown.has('d') || keysDown.has('arrowright')) { fpPos.x += rgtX * walkSpd; fpPos.z += rgtZ * walkSpd; }
-    if (keysDown.has('a') || keysDown.has('arrowleft'))  { fpPos.x -= rgtX * walkSpd; fpPos.z -= rgtZ * walkSpd; }
-    fpPos.x = THREE.MathUtils.clamp(fpPos.x, -202, 355);
-    fpPos.z = THREE.MathUtils.clamp(fpPos.z, -46, 38);
+    let nx = fpPos.x, nz = fpPos.z;
+    if (keysDown.has('w') || keysDown.has('arrowup'))    { nx += fwdX * walkSpd; nz += fwdZ * walkSpd; }
+    if (keysDown.has('s') || keysDown.has('arrowdown'))  { nx -= fwdX * walkSpd; nz -= fwdZ * walkSpd; }
+    if (keysDown.has('d') || keysDown.has('arrowright')) { nx += rgtX * walkSpd; nz += rgtZ * walkSpd; }
+    if (keysDown.has('a') || keysDown.has('arrowleft'))  { nx -= rgtX * walkSpd; nz -= rgtZ * walkSpd; }
+    nx = THREE.MathUtils.clamp(nx, -202, 355);
+    nz = THREE.MathUtils.clamp(nz, -46, 38);
 
+    // 墙体防穿模：若目标位置地面高出当前脚底 > 1.6m（建筑高墙而非桥面引坡），阻挡水平穿墙（按空格轻功可跃上屋顶！）
+    const nextFloor = getFpFloorY(nx, nz);
+    if (nextFloor - fpPos.y <= 1.65) {
+      fpPos.x = nx; fpPos.z = nz;
+    } else {
+      // 分轴滑动，贴墙移动依然丝滑不卡死
+      if (getFpFloorY(nx, fpPos.z) - fpPos.y <= 1.65) fpPos.x = nx;
+      else if (getFpFloorY(fpPos.x, nz) - fpPos.y <= 1.65) fpPos.z = nz;
+    }
+
+    const floorY = getFpFloorY(fpPos.x, fpPos.z);
     fpVelY -= 24.0 * dt;
     fpPos.y += fpVelY * dt;
-    const floorY = getFpFloorY(fpPos.x, fpPos.z);
     if (fpPos.y <= floorY) {
       fpPos.y = floorY; fpVelY = 0; fpJumps = 0;
+    }
+    // 轻功水上漂步步生涟漪
+    if (floorY < 0.25 && fpPos.y < 0.25 && (Math.abs(nx - fpPos.x) < 0.001) && (keysDown.has('w') || keysDown.has('s') || keysDown.has('a') || keysDown.has('d')) && frameIdx % 14 === 0) {
+      spawnWaterRipple(fpPos.x, fpPos.z);
     }
     const eyeY = fpPos.y + 1.68;
     camera.position.set(fpPos.x, eyeY, fpPos.z);
