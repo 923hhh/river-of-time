@@ -1049,6 +1049,165 @@ export function makeSkyLantern() {
   return g;
 }
 
+/* ───────── 宋画工笔彩塑级共享人物面容材质（温润瓷肌 + 灵动眉眼 + 零额外 GPU 负担） ───────── */
+const _faceMatCache = new Map();
+export function getCharacterFaceMat(kind = 'male') {
+  if (_faceMatCache.has(kind)) return _faceMatCache.get(kind);
+  const isFemale = kind === 'female';
+  const isBeard  = kind === 'bearded';
+  const isWuxia  = kind === 'wuxia';
+  const tex = makeCanvas(512, 256, (g, W, H) => {
+    // 1. 温润蜜桃象牙瓷肌（与脖颈肤色完美衔接，强光下不泛惨白）
+    const baseSkin  = isFemale ? '#f2cfb5' : isWuxia ? '#e8bfa0' : '#ebc6a8';
+    const shadeSkin = isFemale ? '#dfa98c' : '#d29e7c';
+    const skG = g.createLinearGradient(0, 0, 0, H);
+    skG.addColorStop(0, baseSkin);
+    skG.addColorStop(0.66, baseSkin);
+    skG.addColorStop(1, shadeSkin);
+    g.fillStyle = skG;
+    g.fillRect(0, 0, W, H);
+
+    // 2. 柔顺乌黑发际线与后脑青丝（Three.js SphereGeometry +Z 正面位于 x = W * 0.25 = 128）
+    const fx = W * 0.25; // 128
+    const fy = H * 0.52; // 133
+    const hairCol = isBeard ? '#2c2623' : '#1e1815';
+    g.fillStyle = hairCol;
+    g.fillRect(0, 0, W, 80);
+    g.fillRect(218, 66, W - 218, 152);
+    g.fillRect(0, 66, 38, 152);
+
+    // 鹅蛋脸剪影（柔和自然）
+    g.fillStyle = baseSkin;
+    g.beginPath();
+    g.ellipse(fx, fy + 4, 78, 72, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // 额前柔和碎刘海与鬓角（女子弯月双弧刘海+耳畔垂丝，男子俊朗抹额鬓角）
+    g.fillStyle = hairCol;
+    if (isFemale) {
+      g.beginPath();
+      g.ellipse(fx - 38, 76, 46, 26, -0.26, 0, Math.PI * 2);
+      g.ellipse(fx + 38, 76, 46, 26,  0.26, 0, Math.PI * 2);
+      g.fill();
+      // 柔和垂鬓修饰脸颊
+      for (const sx of [-1, 1]) {
+        g.beginPath();
+        g.ellipse(fx + sx * 76, fy + 16, 12, 42, sx * 0.12, 0, Math.PI * 2);
+        g.fill();
+      }
+    } else {
+      g.beginPath();
+      g.ellipse(fx, 64, 80, 22, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillRect(fx - 80, 76, 12, 48);
+      g.fillRect(fx + 68, 76, 12, 48);
+    }
+
+    // 3. 温润桃花腮红（让微缩人物洋溢生动气色）
+    for (const sx of [-1, 1]) {
+      const bl = g.createRadialGradient(fx + sx * 39, fy + 16, 2, fx + sx * 39, fy + 16, 25);
+      bl.addColorStop(0, isFemale ? 'rgba(228,112,108,0.44)' : 'rgba(214,118,98,0.24)');
+      bl.addColorStop(1, 'rgba(228,112,108,0)');
+      g.fillStyle = bl;
+      g.beginPath(); g.arc(fx + sx * 39, fy + 16, 25, 0, Math.PI * 2); g.fill();
+    }
+
+    // 4. 东方工笔眉眼（放大清晰度，6米外依然眉目传神！）
+    for (const sx of [-1, 1]) {
+      const ex = fx + sx * 26;
+      const ey = fy - 3;
+      // 眉毛（远山柳叶眉 / 剑眉 / 儒雅朗眉）
+      g.strokeStyle = '#251c17';
+      g.lineWidth = isWuxia ? 5.2 : isFemale ? 3.4 : 4.2;
+      g.lineCap = 'round';
+      g.beginPath();
+      if (isWuxia) {
+        g.moveTo(ex - sx * 15, ey - 15);
+        g.lineTo(ex + sx * 15, ey - 24);
+      } else if (isFemale) {
+        g.moveTo(ex - sx * 13, ey - 17);
+        g.quadraticCurveTo(ex, ey - 24, ex + sx * 15, ey - 16);
+      } else {
+        g.moveTo(ex - sx * 13, ey - 17);
+        g.quadraticCurveTo(ex, ey - 22, ex + sx * 14, ey - 16);
+      }
+      g.stroke();
+
+      // 杏仁眼白 + 沉润墨瞳 + 柔和双高光
+      g.fillStyle = '#fff9f2';
+      g.beginPath();
+      g.ellipse(ex, ey, 12.2, isFemale ? 9.4 : 7.8, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#1f1714';
+      g.beginPath();
+      g.arc(ex, ey + 0.5, isFemale ? 7.8 : 6.6, 0, Math.PI * 2);
+      g.fill();
+      // 柔和琥珀虹膜底晕
+      g.fillStyle = '#4e3528';
+      g.beginPath();
+      g.arc(ex, ey + 2.8, isFemale ? 3.8 : 3.2, 0, Math.PI * 2);
+      g.fill();
+      // 弯弯上眼线与眼尾微翘
+      g.strokeStyle = '#1b1410';
+      g.lineWidth = isFemale ? 3.4 : 2.6;
+      g.beginPath();
+      g.arc(ex, ey + 1.5, 12.2, Math.PI * 1.08, Math.PI * 1.92);
+      g.stroke();
+      // 主次双点睛高光（瓷偶活灵活现的灵魂！）
+      g.fillStyle = '#ffffff';
+      g.beginPath(); g.arc(ex - 2.6, ey - 2.4, 2.8, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(ex + 2.6, ey + 2.4, 1.3, 0, Math.PI * 2); g.fill();
+    }
+
+    // 5. 精致小鼻影与朱唇 / 笑意 / 儒雅美髯
+    g.fillStyle = 'rgba(164,104,76,0.36)';
+    g.beginPath(); g.ellipse(fx, fy + 12, 3.2, 4.6, 0, 0, Math.PI * 2); g.fill();
+
+    if (isFemale) {
+      // 宋代点绛花瓣小口
+      g.fillStyle = '#c84240';
+      g.beginPath();
+      g.ellipse(fx - 3.6, fy + 28, 5.2, 3.8, -0.15, 0, Math.PI * 2);
+      g.ellipse(fx + 3.6, fy + 28, 5.2, 3.8,  0.15, 0, Math.PI * 2);
+      g.ellipse(fx, fy + 30.2, 7.2, 3.4, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#f28e88';
+      g.beginPath(); g.ellipse(fx, fy + 27.4, 4.2, 1.6, 0, 0, Math.PI * 2); g.fill();
+    } else if (isBeard) {
+      // 儒雅清须（八字须 + 飘逸颌下美髯）
+      g.strokeStyle = '#2d2520';
+      g.lineWidth = 4.4; g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(fx - 19, fy + 29); g.quadraticCurveTo(fx - 6, fy + 22, fx, fy + 24);
+      g.quadraticCurveTo(fx + 6, fy + 22, fx + 19, fy + 29);
+      g.stroke();
+      g.fillStyle = '#2d2520';
+      g.beginPath();
+      g.moveTo(fx - 12, fy + 37); g.lineTo(fx + 12, fy + 37); g.lineTo(fx, fy + 62); g.closePath();
+      g.fill();
+    } else {
+      g.strokeStyle = isWuxia ? '#864236' : '#a85444';
+      g.lineWidth = 3.2; g.lineCap = 'round';
+      g.beginPath();
+      if (isWuxia) {
+        g.moveTo(fx - 10, fy + 28); g.lineTo(fx + 10, fy + 28);
+      } else {
+        g.moveTo(fx - 10, fy + 27); g.quadraticCurveTo(fx, fy + 33, fx + 10, fy + 27);
+      }
+      g.stroke();
+    }
+  });
+
+  const m = new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: 0.78,
+    metalness: 0.01,
+    envMapIntensity: 0.35,
+  });
+  _faceMatCache.set(kind, m);
+  return m;
+}
+
 /* ───────── 汴河碧波自定义着色器（含实时镜像建筑倒影、岸际水沫、船尾波纹、夜色灯影） ───────── */
 export function createBianRiver(width = 240, depth = 15.6) {
   const uniforms = {

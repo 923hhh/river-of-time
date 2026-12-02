@@ -5,6 +5,7 @@ import {
   PAL, rnd, rr, pick, mat, matTex,
   LANTERN_MATS, WINDOW_MATS,
   makeWindowMat, makeCurtainWallMat, makeEraSignMesh, makeStreetLamp,
+  getCharacterFaceMat,
 } from './materials.js';
 import { buildSongPerson, animateSongPerson, buildSpringTree } from './builders.js';
 
@@ -20,70 +21,124 @@ const _eraContactShadow = (() => {
   return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
 })();
 const _eraLongGeo = new THREE.LatheGeometry([
-  new THREE.Vector2(0.01, -0.38), new THREE.Vector2(0.22, -0.38),
-  new THREE.Vector2(0.145, 0.08), new THREE.Vector2(0.15, 0.34),
-  new THREE.Vector2(0.10, 0.38), new THREE.Vector2(0.01, 0.38),
-], 10);
+  new THREE.Vector2(0.01, -0.39), new THREE.Vector2(0.225, -0.39),
+  new THREE.Vector2(0.138, 0.08), new THREE.Vector2(0.152, 0.34),
+  new THREE.Vector2(0.095, 0.39), new THREE.Vector2(0.01, 0.39),
+], 12);
 const _eraCoatGeo = new THREE.LatheGeometry([
-  new THREE.Vector2(0.01, -0.26), new THREE.Vector2(0.165, -0.26),
-  new THREE.Vector2(0.15, 0.05), new THREE.Vector2(0.158, 0.23),
-  new THREE.Vector2(0.10, 0.27), new THREE.Vector2(0.01, 0.27),
-], 10);
-const _eraLegGeo = new THREE.CylinderGeometry(0.040, 0.034, 0.44, 6);
-const _eraArmGeo = new THREE.CylinderGeometry(0.036, 0.032, 0.38, 6);
-const _eraHeadGeo = new THREE.SphereGeometry(0.14, 10, 8);
+  new THREE.Vector2(0.01, -0.27), new THREE.Vector2(0.172, -0.27),
+  new THREE.Vector2(0.146, 0.04), new THREE.Vector2(0.156, 0.25),
+  new THREE.Vector2(0.095, 0.33), new THREE.Vector2(0.01, 0.33),
+], 12);
+const _eraLegGeo = new THREE.CylinderGeometry(0.048, 0.040, 0.44, 8);
+const _eraArmGeo = new THREE.CylinderGeometry(0.039, 0.034, 0.36, 8);
+const _eraHeadGeo = new THREE.SphereGeometry(0.136, 16, 12);
+const _eraNeckGeo = new THREE.CylinderGeometry(0.048, 0.056, 0.15, 10);
+const _eraShGeo = new THREE.SphereGeometry(0.046, 8, 6);
+const _eraHandGeo = new THREE.SphereGeometry(0.034, 7, 6);
+const _eraShoeGeo = new THREE.BoxGeometry(0.076, 0.054, 0.138);
 
 export function buildEraPerson(era, opts = {}) {
   const g = new THREE.Group();
   const scale = opts.scale ?? rr(0.92, 1.04);
-  const skinM = mat(pick(PAL.skin), { roughness: 0.86 });
-  const hairM = mat('#221c18', { roughness: 0.9 });
+  const isFemale = opts.female ?? (rnd() < 0.46);
+  const skinM = mat(isFemale ? '#f0cbb0' : '#e8c1a2', { roughness: 0.80 });
+  const hairM = mat('#201a16', { roughness: 0.88 });
 
   const palettes = {
-    republic: ['#3f4b56', '#7a6855', '#a64d44', '#dfd6c2', '#4d665c', '#2c323a', '#b88c64'],
-    '80s':    ['#3d5a7a', '#4a6b52', '#e8e2d0', '#b85042', '#7a8a70', '#586670', '#d4a656'],
-    modern:   ['#2d343d', '#e4e0d5', '#4c6d8a', '#9c4a42', '#5c6b63', '#c8b496', '#3c4552'],
+    republic: isFemale
+      ? ['#9e3d3a', '#3c6e68', '#c89b6e', '#584e72', '#d6c5a4', '#2e4e68']
+      : ['#3a444e', '#766452', '#dfd5c0', '#2b323a', '#4f5d54'],
+    '80s': isFemale
+      ? ['#d45c4c', '#e8dfd0', '#488278', '#d6a44e', '#5e76a6']
+      : ['#3a5878', '#4a6b52', '#586670', '#c8c2b4', '#465848'],
+    modern: isFemale
+      ? ['#e4dfd4', '#c99674', '#4a6e8a', '#9c4c4a', '#526860', '#2e343c']
+      : ['#2b323b', '#466480', '#dfd9ce', '#58645c', '#3c4552'],
   };
   const col = opts.color || pick(palettes[era] || palettes.modern);
-  const coatM = mat(col, { roughness: 0.88 });
-  const pantM = mat(era === 'republic' ? '#3a3530' : era === '80s' ? '#2c3a4c' : '#262b30', { roughness: 0.9 });
+  const coatM = mat(col, { roughness: 0.84 });
+  const pantM = mat(era === 'republic' ? '#36322d' : era === '80s' ? '#2c3d52' : '#262c32', { roughness: 0.88 });
+  const shoeM = mat(era === '80s' || era === 'modern' ? '#ece8de' : '#241e1a', { roughness: 0.82 });
 
   const bodyRoot = new THREE.Group();
   g.add(bodyRoot);
 
-  const legL = new THREE.Mesh(_eraLegGeo, pantM); legL.position.set(-0.075, 0.22, 0);
-  const legR = new THREE.Mesh(_eraLegGeo, pantM); legR.position.set(0.075, 0.22, 0);
+  // 带鞋履双腿（80s/当代穿小白鞋，民国穿黑皮鞋）
+  const legL = new THREE.Group(); legL.position.set(-0.075, 0.42, 0);
+  const lM = new THREE.Mesh(_eraLegGeo, pantM); lM.position.y = -0.20; legL.add(lM);
+  const sL = new THREE.Mesh(_eraShoeGeo, shoeM); sL.position.set(0, -0.39, 0.025); legL.add(sL);
+  const legR = new THREE.Group(); legR.position.set(0.075, 0.42, 0);
+  const rM = new THREE.Mesh(_eraLegGeo, pantM); rM.position.y = -0.20; legR.add(rM);
+  const sR = new THREE.Mesh(_eraShoeGeo, shoeM); sR.position.set(0, -0.39, 0.025); legR.add(sR);
   bodyRoot.add(legL, legR);
 
-  const isLong = era === 'republic' && rnd() < 0.65;
+  const isLong = (era === 'republic' && (isFemale || rnd() < 0.55)) || (era === 'modern' && isFemale && rnd() < 0.45);
   const torso = new THREE.Mesh(isLong ? _eraLongGeo : _eraCoatGeo, coatM);
-  torso.position.y = isLong ? 0.72 : 0.74;
+  torso.position.y = isLong ? 0.72 : 0.75;
   torso.castShadow = true;
   bodyRoot.add(torso);
 
-  const armLPivot = new THREE.Group(); armLPivot.position.set(-0.19, 1.0, 0);
-  const armL = new THREE.Mesh(_eraArmGeo, coatM); armL.position.y = -0.18; armLPivot.add(armL);
-  const armRPivot = new THREE.Group(); armRPivot.position.set(0.19, 1.0, 0);
-  const armR = new THREE.Mesh(_eraArmGeo, coatM); armR.position.y = -0.18; armRPivot.add(armR);
+  // 贴合精致领口（告别厚白圈）
+  const trimCol = isFemale ? '#f4ead8' : (era === '80s' ? '#f0ece0' : '#d8ccb6');
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.086, 0.014, 6, 12), mat(trimCol));
+  collar.rotation.x = Math.PI / 2.15;
+  collar.position.set(0, isLong ? 1.07 : 1.055, 0.012);
+  bodyRoot.add(collar);
+
+  // 自然溜肩 + 无缝双臂 + 温润小手
+  const armX = isFemale ? 0.130 : 0.144;
+  const armLPivot = new THREE.Group(); armLPivot.position.set(-armX, 0.96, 0);
+  const eShL = new THREE.Mesh(_eraShGeo, coatM); eShL.scale.set(0.86, 0.76, 0.90); armLPivot.add(eShL);
+  const armL = new THREE.Mesh(_eraArmGeo, coatM); armL.position.y = -0.17; armLPivot.add(armL);
+  const handL = new THREE.Mesh(_eraHandGeo, skinM); handL.position.y = -0.35; armLPivot.add(handL);
+  const armRPivot = new THREE.Group(); armRPivot.position.set(armX, 0.96, 0);
+  const eShR = new THREE.Mesh(_eraShGeo, coatM); eShR.scale.set(0.86, 0.76, 0.90); armRPivot.add(eShR);
+  const armR = new THREE.Mesh(_eraArmGeo, coatM); armR.position.y = -0.17; armRPivot.add(armR);
+  const handR = new THREE.Mesh(_eraHandGeo, skinM); handR.position.y = -0.35; armRPivot.add(handR);
   bodyRoot.add(armLPivot, armRPivot);
 
-  const head = new THREE.Mesh(_eraHeadGeo, skinM);
-  head.position.y = 1.22; head.castShadow = true;
+  // 温润脖颈 + 工笔精绘人物面容
+  const neck = new THREE.Mesh(_eraNeckGeo, skinM);
+  neck.position.y = 1.11;
+  bodyRoot.add(neck);
+
+  const head = new THREE.Mesh(_eraHeadGeo, getCharacterFaceMat(isFemale ? 'female' : 'male'));
+  head.scale.set(0.96, 1.05, 0.98);
+  head.position.y = 1.23; head.castShadow = true;
   bodyRoot.add(head);
 
   const shad = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.58), _eraContactShadow);
   shad.rotation.x = -Math.PI / 2; shad.position.y = 0.018;
   g.add(shad);
 
-  if (era === 'republic' && rnd() < 0.5) {
-    // 民国呢绒礼帽
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 10), mat('#3a332d'));
+  if (era === 'republic' && !isFemale && rnd() < 0.65) {
+    // 民国呢绒绅士礼帽（带丝带帽箍）
+    const hatM = mat('#322c26');
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.028, 12), hatM);
     brim.position.y = 1.33; bodyRoot.add(brim);
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.12, 10), mat('#3a332d'));
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.135, 0.12, 12), hatM);
     crown.position.y = 1.40; bodyRoot.add(crown);
-  } else {
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.145, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.58), hairM);
-    hair.position.y = 1.24; bodyRoot.add(hair);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.136, 0.025, 12), mat('#8a3028'));
+    band.position.y = 1.355; bodyRoot.add(band);
+  } else if (isFemale) {
+    // 女子时代发式：民国波浪发髻 + 珍珠发卡 / 80s 双麻花辫 / 当代活力高马尾
+    if (era === '80s') {
+      for (const sx of [-1, 1]) {
+        const braid = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.022, 0.28, 6), hairM);
+        braid.position.set(sx * 0.11, 1.12, -0.06); braid.rotation.z = sx * 0.22;
+        bodyRoot.add(braid);
+      }
+    } else if (era === 'modern') {
+      const pony = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.28, 8), hairM);
+      pony.position.set(0, 1.22, -0.16); pony.rotation.x = 0.45;
+      bodyRoot.add(pony);
+    } else {
+      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), hairM);
+      bun.position.set(0, 1.21, -0.12); bodyRoot.add(bun);
+      const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), mat('#f8f2e4'));
+      pearl.position.set(0.11, 1.27, 0.06); bodyRoot.add(pearl);
+    }
   }
 
   // 时代专属雨雪伞（民国黑绸伞 / 80s 复古彩伞 / 当代透明 PVC 伞）
@@ -385,7 +440,7 @@ export function buildRickshaw() {
     const shaft = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.05, 0.05), darkM);
     shaft.position.set(0.65, 0.75, sz * 0.52); g.add(shaft);
   }
-  const puller = buildEraPerson('republic', { color: '#5c6670', scale: 0.92 });
+  const puller = buildEraPerson('republic', { female: false, color: '#5c6670', scale: 0.92 });
   puller.position.set(1.38, 0, 0); puller.rotation.y = Math.PI / 2;
   g.add(puller);
   g.userData = { puller };

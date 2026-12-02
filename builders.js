@@ -5,30 +5,36 @@ import {
   PAL, rnd, rr, pick, mat, matTex,
   makeWindowMat, makePlaqueMesh, makeBannerMesh, makeLantern,
   getBrushFoliageMats, getWillowCurtainMat, makeGroundLightPool,
+  getCharacterFaceMat,
 } from './materials.js';
 
-/* ───────── 公共雕塑感几何体缓存（宽袍大袖宋韵剪影 + 轻量化高帧率） ───────── */
+/* ───────── 公共雕塑感几何体缓存（宋画工笔彩塑剪影 + 无缝肩颈手履 + 轻量化高帧率） ───────── */
 function makeFlaredRobeGeo(rTop, rWaist, rBot, h) {
   const pts = [
     new THREE.Vector2(0.01, -h * 0.5),
     new THREE.Vector2(rBot, -h * 0.5),
-    new THREE.Vector2(rBot * 0.92, -h * 0.16),
+    new THREE.Vector2(rBot * 0.90, -h * 0.16),
     new THREE.Vector2(rWaist, h * 0.14),
-    new THREE.Vector2(rTop * 1.06, h * 0.42),
-    new THREE.Vector2(rTop * 0.72, h * 0.5),
-    new THREE.Vector2(0.01, h * 0.5),
+    new THREE.Vector2(rTop * 1.06, h * 0.40),
+    new THREE.Vector2(rTop * 0.70, h * 0.50),
+    new THREE.Vector2(0.01, h * 0.50),
   ];
-  return new THREE.LatheGeometry(pts, 12);
+  return new THREE.LatheGeometry(pts, 14);
 }
 
 const GEO = {
-  head: new THREE.SphereGeometry(0.14, 12, 10),
-  limb: new THREE.CylinderGeometry(0.040, 0.034, 0.44, 6),
-  arm: new THREE.CylinderGeometry(0.036, 0.066, 0.40, 8),      // 宋式飘逸广袖
-  armShort: new THREE.CylinderGeometry(0.036, 0.032, 0.38, 7),
-  bodyMale: makeFlaredRobeGeo(0.145, 0.145, 0.25, 0.78),       // 交领宽袍大袖
-  bodyFemale: makeFlaredRobeGeo(0.125, 0.135, 0.29, 0.80),     // 宋式高腰襦裙褙子
-  bodyShort: makeFlaredRobeGeo(0.145, 0.14, 0.185, 0.52),      // 脚夫短褐
+  head: new THREE.SphereGeometry(0.138, 16, 12),
+  neck: new THREE.CylinderGeometry(0.050, 0.058, 0.16, 10),
+  shoulder: new THREE.SphereGeometry(0.048, 8, 6),
+  hand: new THREE.SphereGeometry(0.034, 7, 6),
+  shoe: new THREE.BoxGeometry(0.078, 0.055, 0.14),
+  limb: new THREE.CylinderGeometry(0.048, 0.042, 0.44, 8),
+  arm: new THREE.CylinderGeometry(0.042, 0.066, 0.37, 10),      // 宋式飘逸广袖
+  armShort: new THREE.CylinderGeometry(0.040, 0.036, 0.35, 8),
+  bodyMale: makeFlaredRobeGeo(0.156, 0.140, 0.252, 0.80),       // 交领宽袍大袖
+  bodyFemaleSkirt: makeFlaredRobeGeo(0.142, 0.175, 0.295, 0.54),// 宋式高腰百褶长裙
+  bodyFemaleTop: makeFlaredRobeGeo(0.136, 0.130, 0.144, 0.30),  // 宋式温婉上襦短衫
+  bodyShort: makeFlaredRobeGeo(0.152, 0.138, 0.190, 0.62),      // 脚夫短褐
   douli: new THREE.ConeGeometry(0.30, 0.13, 14),
   foliage: new THREE.DodecahedronGeometry(1, 1),
   jar: new THREE.CylinderGeometry(0.13, 0.10, 0.34, 8),
@@ -1183,60 +1189,108 @@ export function buildSongPerson(opts = {}) {
     else if (role === 'official') robeCol = pick(PAL.robeOfficial);
     else robeCol = pick(PAL.robeCommon);
   }
-  const robeM = mat(robeCol, { roughness: 0.9 });
-  const sashM = mat(role === 'female' ? '#efe4cc' : '#3a2d22', { roughness: 0.9 });
+  // 肤色与精绘面容统一（头颈浑然一体，毫无色差）
+  const matchedSkinM = mat(role === 'female' ? '#f0cbb0' : '#e8c1a2', { roughness: 0.80 });
+  const robeM = mat(robeCol, { roughness: 0.88 });
+  const blouseCol = pick(['#f6eee0', '#e7ede4', '#f5e0e0', '#e8ecf2']);
+  const blouseM = role === 'female' ? mat(blouseCol, { roughness: 0.86 }) : robeM;
+  const sashM = mat(role === 'female' ? '#e8d4b2' : '#3a2d22', { roughness: 0.88 });
 
   const bodyRoot = new THREE.Group();
   g.add(bodyRoot);
 
-  // 双腿
-  const legL = new THREE.Mesh(GEO.limb, mat('#3d342c'));
-  legL.position.set(-0.08, 0.22, 0);
-  const legR = new THREE.Mesh(GEO.limb, mat('#3d342c'));
-  legR.position.set(0.08, 0.22, 0);
+  // 双腿与布靴/绣履（带真实脚掌，稳稳踩实青石板）
+  const pantCol = role === 'female' ? '#efe4d0' : '#3a322a';
+  const shoeM = mat(role === 'female' ? '#8c3b36' : '#241e1a', { roughness: 0.86 });
+  const legL = new THREE.Group(); legL.position.set(-0.076, 0.42, 0);
+  const legLM = new THREE.Mesh(GEO.limb, mat(pantCol)); legLM.position.y = -0.20; legL.add(legLM);
+  const shoeL = new THREE.Mesh(GEO.shoe, shoeM); shoeL.position.set(0, -0.39, 0.025); legL.add(shoeL);
+  const legR = new THREE.Group(); legR.position.set(0.076, 0.42, 0);
+  const legRM = new THREE.Mesh(GEO.limb, mat(pantCol)); legRM.position.y = -0.20; legR.add(legRM);
+  const shoeR = new THREE.Mesh(GEO.shoe, shoeM); shoeR.position.set(0, -0.39, 0.025); legR.add(shoeR);
   bodyRoot.add(legL, legR);
 
-  // 宋式交领宽袍 / 高腰襦裙 / 短褐 + 领襟与飘带垂绶
-  const torsoGeo = role === 'female' ? GEO.bodyFemale : role === 'porter' ? GEO.bodyShort : GEO.bodyMale;
-  const torsoY = role === 'porter' ? 0.68 : 0.70;
-  const torso = new THREE.Mesh(torsoGeo, robeM);
-  torso.position.y = torsoY;
-  torso.castShadow = true;
-  bodyRoot.add(torso);
+  // 宋式服饰：女子双色高腰宋制襦裙（浅色短襦+矿物色百褶长裙）/ 男子交领宽袍 / 脚夫短褐
+  if (role === 'female') {
+    const skirt = new THREE.Mesh(GEO.bodyFemaleSkirt, robeM);
+    skirt.position.y = 0.58; skirt.castShadow = true;
+    const blouse = new THREE.Mesh(GEO.bodyFemaleTop, blouseM);
+    blouse.position.y = 0.96; blouse.castShadow = true;
+    bodyRoot.add(skirt, blouse);
+  } else {
+    const torsoGeo = role === 'porter' ? GEO.bodyShort : GEO.bodyMale;
+    const torsoY = role === 'porter' ? 0.74 : 0.70;
+    const torso = new THREE.Mesh(torsoGeo, robeM);
+    torso.position.y = torsoY;
+    torso.castShadow = true;
+    bodyRoot.add(torso);
+  }
 
-  // 交领素边与腰带垂绶
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.022, 6, 12), mat('#efe6d2'));
-  collar.rotation.x = Math.PI / 2.2;
-  collar.position.set(0, torsoY + (role === 'porter' ? 0.24 : 0.35), 0.02);
+  // 精致贴合领口与交领滚边（彻底告别厚重白圈！）
+  const collarM = mat('#f4ecdc', { roughness: 0.86 });
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.015, 6, 14), collarM);
+  collar.rotation.x = Math.PI / 2.15;
+  collar.position.set(0, role === 'porter' ? 1.04 : 1.075, 0.012);
   bodyRoot.add(collar);
+  if (role !== 'porter') {
+    // 宋式交领右衽 V 字滚边（女子配雅致绛红/黛青滚边，男子配素绢滚边）
+    const lapelM = role === 'female' ? mat(robeCol, { roughness: 0.85 }) : collarM;
+    for (const sx of [-1, 1]) {
+      const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.17, 0.014), lapelM);
+      lapel.position.set(sx * 0.032, 0.99, 0.134);
+      lapel.rotation.z = -sx * 0.36;
+      bodyRoot.add(lapel);
+    }
+  }
 
-  const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.155, 0.075, 10), sashM);
+  // 严丝合缝腰带（半径精确包覆腰线外侧，零穿模 Z-fighting！）
+  const sashTopR = role === 'female' ? 0.149 : role === 'porter' ? 0.158 : 0.164;
+  const sashBotR = role === 'female' ? 0.172 : role === 'porter' ? 0.166 : 0.180;
+  const sash = new THREE.Mesh(new THREE.CylinderGeometry(sashTopR, sashBotR, 0.068, 14), sashM);
   sash.position.y = role === 'female' ? 0.84 : 0.77;
   bodyRoot.add(sash);
   if (role !== 'porter') {
-    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.32, 0.025), sashM);
-    ribbon.position.set(0.02, 0.61, 0.155);
-    ribbon.rotation.x = -0.14;
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.32, 0.020), sashM);
+    ribbon.position.set(0.01, role === 'female' ? 0.65 : 0.60, role === 'female' ? 0.182 : 0.178);
+    ribbon.rotation.x = -0.18;
     bodyRoot.add(ribbon);
+    if (role === 'scholar' || role === 'official') {
+      const jade = new THREE.Mesh(new THREE.OctahedronGeometry(0.032, 0), mat('#6fa896', { roughness: 0.35 }));
+      jade.position.set(-0.125, 0.70, 0.138);
+      bodyRoot.add(jade);
+    }
   }
 
-  // 双臂（文士/仕女采用飘逸广袖，脚夫短袖）
+  // 温婉溜肩 + 无缝衔接双臂 + 温润小手（柔和融入肩线，自然垂落）
   const sleeveGeo = role === 'porter' ? GEO.armShort : GEO.arm;
+  const armX = role === 'female' ? 0.125 : 0.140;
+  const armY = role === 'porter' ? 0.94 : 0.975;
+  const sleeveM = role === 'female' ? blouseM : robeM;
+
   const armLPivot = new THREE.Group();
-  armLPivot.position.set(-0.185, 1.01, 0);
-  const armL = new THREE.Mesh(sleeveGeo, robeM);
-  armL.position.y = -0.18;
-  armLPivot.add(armL);
+  armLPivot.position.set(-armX, armY, 0);
+  armLPivot.rotation.z = -0.09;
+  const shL = new THREE.Mesh(GEO.shoulder, sleeveM); shL.scale.set(0.95, 0.90, 0.95); armLPivot.add(shL);
+  const armL = new THREE.Mesh(sleeveGeo, sleeveM); armL.position.y = -0.175; armLPivot.add(armL);
+  const handL = new THREE.Mesh(GEO.hand, matchedSkinM); handL.position.y = -0.355; armLPivot.add(handL);
 
   const armRPivot = new THREE.Group();
-  armRPivot.position.set(0.185, 1.01, 0);
-  const armR = new THREE.Mesh(sleeveGeo, robeM);
-  armR.position.y = -0.18;
-  armRPivot.add(armR);
+  armRPivot.position.set(armX, armY, 0);
+  armRPivot.rotation.z = 0.09;
+  const shR = new THREE.Mesh(GEO.shoulder, sleeveM); shR.scale.set(0.95, 0.90, 0.95); armRPivot.add(shR);
+  const armR = new THREE.Mesh(sleeveGeo, sleeveM); armR.position.y = -0.175; armRPivot.add(armR);
+  const handR = new THREE.Mesh(GEO.hand, matchedSkinM); handR.position.y = -0.355; armRPivot.add(handR);
   bodyRoot.add(armLPivot, armRPivot);
 
-  // 头部与宋代典型冠饰
-  const head = new THREE.Mesh(GEO.head, skinM);
+  // 温润脖颈（与面容同色温，无缝连接肩胸与头颅）
+  const neck = new THREE.Mesh(GEO.neck, matchedSkinM);
+  neck.position.y = 1.12;
+  bodyRoot.add(neck);
+
+  // 工笔彩塑精绘面容头部（含远山眉、点睛杏眼、桃花腮红/美髯、柔顺青丝！）
+  const faceKind = role === 'female' ? 'female' : (role === 'official' || (role === 'scholar' && rnd() < 0.35)) ? 'bearded' : 'male';
+  const head = new THREE.Mesh(GEO.head, getCharacterFaceMat(faceKind));
+  head.scale.set(0.96, 1.05, 0.98);
   head.position.y = 1.24;
   head.castShadow = true;
   bodyRoot.add(head);
@@ -1251,47 +1305,65 @@ export function buildSongPerson(opts = {}) {
 
   if (hat === 'douli') {
     const brim = new THREE.Mesh(GEO.douli, mat('#c9ad74', { roughness: 0.9 }));
-    brim.position.y = 1.37;
+    brim.position.y = 1.36;
     brim.castShadow = true;
     bodyRoot.add(brim);
   } else if (hat === 'futou') {
-    // 宋代直脚展翅幞头
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.145, 0.14, 8), hairM);
-    cap.position.y = 1.35;
-    bodyRoot.add(cap);
-    const wings = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.04), hairM);
-    wings.position.set(0, 1.35, -0.04);
-    bodyRoot.add(wings);
+    // 宋代圆润直脚展翅幞头
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.138, 0.12, 12), hairM);
+    cap.position.y = 1.34;
+    const crownTop = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), hairM);
+    crownTop.position.y = 1.39;
+    const wings = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.026, 0.036), hairM);
+    wings.position.set(0, 1.34, -0.03);
+    bodyRoot.add(cap, crownTop, wings);
   } else if (hat === 'dongpo') {
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.18), hairM);
-    cap.position.y = 1.38;
-    bodyRoot.add(cap);
+    // 儒雅曲线宋式东坡巾（告别呆板黑方块！）
+    const capBase = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.138, 0.13, 12), hairM);
+    capBase.position.y = 1.35;
+    const capCrest = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.125, 0.09, 10), hairM);
+    capCrest.scale.set(0.85, 1, 1.12);
+    capCrest.position.set(0, 1.44, -0.01);
+    const backFlap = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.03), hairM);
+    backFlap.position.set(0, 1.24, -0.13); backFlap.rotation.x = 0.25;
+    bodyRoot.add(capBase, capCrest, backFlap);
   } else if (hat === 'bun') {
-    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), hairM);
-    bun.position.set(0, 1.37, -0.04);
+    // 仕女宋式高云髻 + 鎏金步摇发簪 + 珍珠鬓花
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 8), hairM);
+    bun.position.set(0, 1.38, -0.03);
     bodyRoot.add(bun);
     if (role === 'female') {
-      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.24, 4), mat('#d9b154'));
-      pin.rotation.z = Math.PI / 2.2;
-      pin.position.set(0, 1.38, -0.04);
-      bodyRoot.add(pin);
+      const topBun = new THREE.Mesh(new THREE.SphereGeometry(0.056, 8, 6), hairM);
+      topBun.position.set(0, 1.44, -0.02);
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.26, 6), mat('#e4bd58', { metalness: 0.65, roughness: 0.3 }));
+      pin.rotation.z = Math.PI / 2.2; pin.position.set(0, 1.39, -0.03);
+      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.026, 7, 6), mat('#f2a4b0'));
+      flower.position.set(0.075, 1.37, 0.04);
+      bodyRoot.add(topBun, pin, flower);
     }
   } else {
-    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.1, 8), mat('#d9ceb6'));
+    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.138, 0.146, 0.085, 12), mat('#dfd4be'));
     wrap.position.y = 1.33;
     bodyRoot.add(wrap);
   }
 
-  // 特色随身物件
+  // 特色随身物件（扁担补齐真实麻绳，告别悬空箩筐！）
   if (opts.prop === 'pole' || (role === 'porter' && !opts.prop)) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.65, 5), mat('#9e7b4b'));
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.65, 6), mat('#9e7b4b'));
     pole.rotation.x = Math.PI / 2;
-    pole.position.set(0.18, 1.08, 0);
+    pole.position.set(0.15, 1.02, 0);
     bodyRoot.add(pole);
+    const ropeM = mat('#b69d72');
     for (const sz of [-0.74, 0.74]) {
-      const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.28, 8), mat('#b8945e'));
-      basket.position.set(0.18, 0.64, sz);
+      const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.15, 0.28, 10), mat('#b8945e'));
+      basket.position.set(0.15, 0.61, sz);
       bodyRoot.add(basket);
+      for (const rx of [-0.08, 0.08]) {
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.40, 4), ropeM);
+        rope.position.set(0.15 + rx * 0.5, 0.83, sz);
+        rope.rotation.z = rx * 1.4;
+        bodyRoot.add(rope);
+      }
     }
   } else if (opts.prop === 'parasol') {
     const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.1, 5), mat('#6e4b30'));

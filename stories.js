@@ -5,7 +5,7 @@
  * 当代：江畔吉他弹唱、滨水风筝与夜空无人机光影编队
  */
 import * as THREE from 'three';
-import { PAL, mat, rnd, rr } from './materials.js';
+import { PAL, mat, rnd, rr, getCharacterFaceMat } from './materials.js';
 import { buildSongPerson, animateSongPerson } from './builders.js';
 import { buildEraPerson } from './eras.js';
 
@@ -1681,30 +1681,42 @@ export function buildMicroStories(scene, env) {
       capeMesh.castShadow = true;
       cape.add(capeMesh);
 
-      // 头颅 + 束发高冠 / 竹编侠客斗笠
+      // 脖颈 + 剑眉星目侠客精绘面容 + 束发玉冠 / 竹编斗笠
+      const wxSkinM = mat('#e6be9f', { roughness: 0.78 });
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.078, 0.18, 10), wxSkinM);
+      neck.position.set(0, 0.74, 0); body.add(neck);
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 6, 12), sashM);
+      collar.rotation.x = Math.PI / 2.15; collar.position.set(0, 0.68, 0.018); body.add(collar);
+
       const head = new THREE.Group();
-      head.position.set(0, 0.88, 0);
+      head.position.set(0, 0.90, 0);
       body.add(head);
-      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), skinM);
-      skull.castShadow = true; head.add(skull);
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), getCharacterFaceMat('wuxia'));
+      skull.scale.set(0.95, 1.06, 0.98); skull.castShadow = true; head.add(skull);
       const bun = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.14, 8), hairM);
-      bun.position.set(0, 0.2, -0.04); head.add(bun);
+      bun.position.set(0, 0.21, -0.04); head.add(bun);
       if (cfg.conicalHat) {
         const hat = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.2, 14), mat('#6c583c', { roughness: 0.88 }));
-        hat.position.set(0, 0.16, 0); hat.castShadow = true; head.add(hat);
+        hat.position.set(0, 0.17, 0); hat.castShadow = true; head.add(hat);
       } else {
         const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.08, 8), hiltM);
-        crown.position.set(0, 0.22, -0.04); head.add(crown);
+        crown.position.set(0, 0.23, -0.04); head.add(crown);
       }
 
-      // 左右可动臂（左剑指 / 右执神兵）
-      const armL = new THREE.Group(); armL.position.set(-0.29, 0.62, 0); body.add(armL);
-      const aLm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.11, 0.64, 8), robeM);
-      aLm.position.y = -0.32; armL.add(aLm);
+      // 自然肩头 + 左右可动臂 + 侠客手掌（无缝握持神兵）
+      const armL = new THREE.Group(); armL.position.set(-0.24, 0.59, 0); body.add(armL);
+      const wxShL = new THREE.Mesh(new THREE.SphereGeometry(0.082, 8, 6), robeM); wxShL.scale.set(0.86, 0.78, 0.90); armL.add(wxShL);
+      const aLm = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.102, 0.60, 10), robeM);
+      aLm.position.y = -0.30; armL.add(aLm);
+      const hLm = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 6), wxSkinM);
+      hLm.position.y = -0.60; armL.add(hLm);
 
-      const armR = new THREE.Group(); armR.position.set(0.29, 0.62, 0); body.add(armR);
-      const aRm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.11, 0.64, 8), robeM);
-      aRm.position.y = -0.32; armR.add(aRm);
+      const armR = new THREE.Group(); armR.position.set(0.24, 0.59, 0); body.add(armR);
+      const wxShR = new THREE.Mesh(new THREE.SphereGeometry(0.082, 8, 6), robeM); wxShR.scale.set(0.86, 0.78, 0.90); armR.add(wxShR);
+      const aRm = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.102, 0.60, 10), robeM);
+      aRm.position.y = -0.30; armR.add(aRm);
+      const hRm = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 6), wxSkinM);
+      hRm.position.y = -0.60; armR.add(hRm);
 
       // 兵刃：白衣执青霜长剑 / 玄衣执厚背雁翎刀
       const weapon = new THREE.Group();
