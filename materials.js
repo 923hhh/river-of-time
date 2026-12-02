@@ -1299,7 +1299,7 @@ export function createSkyAndMountains(scene) {
   };
 
   const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(520, 40, 24),
+    new THREE.SphereGeometry(680, 40, 24),
     new THREE.ShaderMaterial({
       uniforms: skyUniforms,
       side: THREE.BackSide,
@@ -1337,13 +1337,13 @@ export function createSkyAndMountains(scene) {
   skyDome.frustumCulled = false;
   scene.add(skyDome);
 
-  // 千里江山式连续山脉带（平滑脊线 + 顶点设色：山脚烟岚绢白 → 山腰石绿 → 峰峦石青）
+  // 千里江山式连续山脉带（适配 500m 拓展长卷与深远城廓，平滑脊线 + 顶点设色）
   const mountainGroup = new THREE.Group();
   const layers = [
-    { z: -76, h: 16, w: 620, baseCol: '#dfd4bc', peakCol: '#6d8a7b', seed: 1.2 },
-    { z: -108, h: 27, w: 680, baseCol: '#e4dac4', peakCol: '#587882', seed: 3.7 },
-    { z:  80, h: 14, w: 620, baseCol: '#dfd4bc', peakCol: '#738e7c', seed: 5.1 },
-    { z:  112, h: 24, w: 680, baseCol: '#e4dac4', peakCol: '#5c7c85', seed: 8.4 },
+    { z: -96,  h: 18, w: 840, baseCol: '#dfd4bc', peakCol: '#6d8a7b', seed: 1.2 },
+    { z: -132, h: 30, w: 920, baseCol: '#e4dac4', peakCol: '#587882', seed: 3.7 },
+    { z:  100, h: 16, w: 840, baseCol: '#dfd4bc', peakCol: '#738e7c', seed: 5.1 },
+    { z:  136, h: 28, w: 920, baseCol: '#e4dac4', peakCol: '#5c7c85', seed: 8.4 },
   ];
 
   for (const L of layers) {
