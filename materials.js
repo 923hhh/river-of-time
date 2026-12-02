@@ -428,46 +428,136 @@ export function makeEraSignMesh(text, w, h, opts = {}) {
   const border = opts.border || fg;
   const vertical = !!opts.vertical;
   const glow = !!opts.glow;
-  const cw = vertical ? 160 : 512;
-  const ch = vertical ? 512 : 144;
+  const isModern = glow && /#0[0-9a-f]|#1[0-6]/i.test(bg) && /#9|#8|#f6efe/i.test(fg);
+  const is80s = !isModern && (/#9e2b|#a626|#a82b|#1c63|#1d6b|#b02/i.test(bg) || bg.toLowerCase() === '#2a6345');
+  const cw = vertical ? 192 : 640;
+  const ch = vertical ? 640 : 184;
   const tex = makeCanvas(cw, ch, (g) => {
-    g.fillStyle = bg;
+    // 1. 材质肌理底色（深漆/搪瓷/现代磨砂金属渐变）
+    const grad = g.createLinearGradient(0, 0, vertical ? cw : 0, vertical ? 0 : ch);
+    grad.addColorStop(0, bg);
+    grad.addColorStop(0.5, bg);
+    grad.addColorStop(1, bg);
+    g.fillStyle = grad;
     g.fillRect(0, 0, cw, ch);
+
+    // 柔和四角暗晕与年代微做旧质感
+    const vg = g.createRadialGradient(cw * 0.5, ch * 0.45, Math.min(cw, ch) * 0.15, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.72);
+    if (isModern) {
+      vg.addColorStop(0, 'rgba(255,255,255,0.09)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.34)');
+    } else if (is80s) {
+      vg.addColorStop(0, 'rgba(255,248,230,0.08)');
+      vg.addColorStop(1, 'rgba(25,10,8,0.22)');
+    } else {
+      vg.addColorStop(0, 'rgba(255,228,168,0.09)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.36)');
+    }
+    g.fillStyle = vg;
+    g.fillRect(0, 0, cw, ch);
+
+    // 细腻拉丝/漆纹
+    g.fillStyle = isModern ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.04)';
+    for (let y = 4; y < ch; y += 6) g.fillRect(0, y, cw, 1.5);
+
+    // 2. 分时代精致线框与角饰
     if (border) {
       g.strokeStyle = border;
-      g.lineWidth = vertical ? 6 : 7;
-      g.strokeRect(8, 8, cw - 16, ch - 16);
+      if (isModern) {
+        // 当代极简细金属边线 + 四角微光折线
+        g.lineWidth = 3;
+        g.strokeRect(10, 10, cw - 20, ch - 20);
+        g.lineWidth = 6;
+        const cl = 24;
+        for (const [cx, cy, dx, dy] of [[10, 10, 1, 1], [cw - 10, 10, -1, 1], [10, ch - 10, 1, -1], [cw - 10, ch - 10, -1, -1]]) {
+          g.beginPath(); g.moveTo(cx + dx * cl, cy); g.lineTo(cx, cy); g.lineTo(cx, cy + dy * cl); g.stroke();
+        }
+      } else if (is80s) {
+        // 80年代烤漆搪瓷双细边 + 四角圆铆钉
+        g.lineWidth = 5;
+        g.strokeRect(10, 10, cw - 20, ch - 20);
+        g.lineWidth = 2;
+        g.strokeRect(19, 19, cw - 38, ch - 38);
+        g.fillStyle = border;
+        for (const [rx, ry] of [[28, 28], [cw - 28, 28], [28, ch - 28], [cw - 28, ch - 28]]) {
+          g.beginPath(); g.arc(rx, ry, 4.2, 0, Math.PI * 2); g.fill();
+        }
+      } else {
+        // 民国 Art Deco 折角阶梯金线框
+        g.lineWidth = 5.5;
+        g.strokeRect(10, 10, cw - 20, ch - 20);
+        g.lineWidth = 2;
+        g.strokeRect(20, 20, cw - 40, ch - 40);
+        const s = 18;
+        g.lineWidth = 3;
+        for (const [cx, cy, dx, dy] of [[20, 20, 1, 1], [cw - 20, 20, -1, 1], [20, ch - 20, 1, -1], [cw - 20, ch - 20, -1, -1]]) {
+          g.beginPath();
+          g.moveTo(cx + dx * s, cy); g.lineTo(cx + dx * s, cy + dy * s); g.lineTo(cx, cy + dy * s);
+          g.stroke();
+        }
+      }
     }
-    g.fillStyle = fg;
+
+    // 3. 浮雕阴影 + 清晰考究排版文字
     g.textAlign = 'center';
     g.textBaseline = 'middle';
+    g.shadowColor = isModern ? 'rgba(90,210,255,0.45)' : 'rgba(0,0,0,0.58)';
+    g.shadowBlur = isModern ? 10 : 4;
+    g.shadowOffsetX = isModern ? 0 : 2;
+    g.shadowOffsetY = isModern ? 0 : 3;
+    g.fillStyle = fg;
     if (vertical) {
       const chars = [...text];
-      const fs = chars.length > 4 ? 54 : 68;
-      g.font = `700 ${fs}px "Noto Serif SC", "Songti SC", "SimHei", serif`;
-      chars.forEach((c2, idx) => g.fillText(c2, cw / 2, 42 + ((idx + 0.5) / chars.length) * (ch - 84)));
+      const fs = chars.length > 5 ? 56 : chars.length > 4 ? 64 : 78;
+      g.font = `700 ${fs}px "Noto Serif SC", "STKaiti", "Songti SC", "SimHei", serif`;
+      chars.forEach((c2, idx) => g.fillText(c2, cw / 2, 54 + ((idx + 0.5) / chars.length) * (ch - 108)));
     } else {
-      const fs = text.length >= 6 ? 50 : text.length >= 4 ? 62 : 72;
-      g.font = `700 ${fs}px "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif`;
-      g.fillText(text, cw / 2, ch / 2 + 3);
+      const fs = text.length >= 8 ? 50 : text.length >= 6 ? 60 : text.length >= 4 ? 74 : 86;
+      const fontFam = isModern
+        ? '"PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif'
+        : is80s
+          ? '"SimHei", "Microsoft YaHei", "Noto Serif SC", sans-serif'
+          : '"Noto Serif SC", "STKaiti", "Songti SC", serif';
+      g.font = `700 ${fs}px ${fontFam}`;
+      const label = (!isModern && text.length <= 5) ? [...text].join(' ') : text;
+      g.fillText(label, cw / 2, ch / 2 + 3);
     }
+    g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0;
   });
+
   const m = new THREE.MeshStandardMaterial({
     map: tex,
     emissive: glow ? new THREE.Color(fg) : new THREE.Color('#ffbe78'),
     emissiveMap: tex,
-    emissiveIntensity: glow ? 0.25 : 0.02,
-    roughness: 0.65,
+    emissiveIntensity: glow ? 0.28 : 0.025,
+    roughness: isModern ? 0.34 : is80s ? 0.52 : 0.56,
+    metalness: isModern ? 0.28 : 0.14,
   });
   WINDOW_MATS.push({ m, warmth: glow ? 1.55 : 0.45 });
+
   const grp = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), mat('#2c2824'));
+  const depth = isModern ? 0.055 : 0.068;
+  const frameCol = isModern ? '#232c35' : is80s ? '#4d4640' : '#2d2219';
+  const frameMat = mat(frameCol, { roughness: isModern ? 0.32 : 0.62, metalness: isModern ? 0.58 : 0.24, noSnow: true });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), frameMat);
   body.castShadow = true;
   grp.add(body);
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.96, h * 0.92), m);
-  f.position.z = 0.056;
-  const b = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.96, h * 0.92), m);
-  b.position.z = -0.056; b.rotation.y = Math.PI;
+
+  // 立体倒角外边框（告别生硬平板）
+  const rimT = Math.min(0.055, Math.min(w, h) * 0.075);
+  const rimD = depth + 0.026;
+  const topR = new THREE.Mesh(new THREE.BoxGeometry(w + rimT * 0.6, rimT, rimD), frameMat);
+  topR.position.y = h * 0.5 - rimT * 0.35;
+  const botR = topR.clone(); botR.position.y = -h * 0.5 + rimT * 0.35;
+  const lftR = new THREE.Mesh(new THREE.BoxGeometry(rimT, h, rimD), frameMat);
+  lftR.position.x = -w * 0.5 + rimT * 0.35;
+  const rgtR = lftR.clone(); rgtR.position.x = w * 0.5 - rimT * 0.35;
+  grp.add(topR, botR, lftR, rgtR);
+
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(w - rimT * 1.1, h - rimT * 1.1), m);
+  f.position.z = depth * 0.5 + 0.004;
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(w - rimT * 1.1, h - rimT * 1.1), m);
+  b.position.z = -depth * 0.5 - 0.004; b.rotation.y = Math.PI;
   grp.add(f, b);
   return grp;
 }
@@ -642,36 +732,132 @@ export function makePlaqueMesh(text, w = 2.6, h = 0.68, theme = 'lacquer') {
   const key = `${text}|${theme}`;
   let tex = _plaqueCache.get(key);
   if (!tex) {
-    const cw = 512, ch = 144;
+    const cw = 640, ch = 184;
     tex = makeCanvas(cw, ch, (g) => {
-      const bg = theme === 'vermilion' ? '#7d2319' : theme === 'paper' ? '#efe3c6' : '#1f1812';
-      const fg = theme === 'paper' ? '#241a12' : '#efd9a2';
-      const bd = theme === 'paper' ? '#8c3123' : '#c79c46';
+      const isVerm = theme === 'vermilion';
+      const isPaper = theme === 'paper';
+      const isStone = theme === 'stone';
+      const bg = isVerm ? '#6e1d15' : isPaper ? '#ede0c2' : isStone ? '#8f887a' : '#1c1510';
+      const fg = isPaper ? '#241a12' : isStone ? '#332d25' : '#f2d998';
+      const bd = isPaper ? '#8c3123' : isStone ? '#5b5449' : '#cfa24a';
+
       g.fillStyle = bg;
       g.fillRect(0, 0, cw, ch);
+
+      // 漆面木纹 / 古宣纸纤维 / 青石肌理底纹
+      const vg = g.createRadialGradient(cw * 0.5, ch * 0.48, ch * 0.18, cw * 0.5, ch * 0.5, cw * 0.62);
+      if (isPaper || isStone) {
+        vg.addColorStop(0, 'rgba(255,250,238,0.18)');
+        vg.addColorStop(1, 'rgba(72,54,32,0.22)');
+      } else {
+        vg.addColorStop(0, 'rgba(255,214,132,0.11)');
+        vg.addColorStop(1, 'rgba(8,4,2,0.42)');
+      }
+      g.fillStyle = vg;
+      g.fillRect(0, 0, cw, ch);
+
+      g.fillStyle = isPaper ? 'rgba(110,82,48,0.045)' : 'rgba(255,220,160,0.03)';
+      for (let y = 5; y < ch; y += 7) {
+        g.fillRect(0, y, cw, 1.5);
+      }
+
+      // 宋式双道描金边线 + 四角回纹角花
       g.strokeStyle = bd;
-      g.lineWidth = 8;
-      g.strokeRect(8, 8, cw - 16, ch - 16);
+      g.lineWidth = 6;
+      g.strokeRect(10, 10, cw - 20, ch - 20);
       g.lineWidth = 2;
-      g.strokeRect(18, 18, cw - 36, ch - 36);
-      g.fillStyle = fg;
+      g.strokeRect(21, 21, cw - 42, ch - 42);
+
+      // 四角回纹（Meander / Fretwork corner ornaments）
+      g.lineWidth = 2.6;
+      const cs = 22;
+      for (const [cx, cy, dx, dy] of [[21, 21, 1, 1], [cw - 21, 21, -1, 1], [21, ch - 21, 1, -1], [cw - 21, ch - 21, -1, -1]]) {
+        g.beginPath();
+        g.moveTo(cx + dx * cs, cy);
+        g.lineTo(cx + dx * cs, cy + dy * cs);
+        g.lineTo(cx, cy + dy * cs);
+        g.moveTo(cx + dx * (cs * 0.52), cy + dy * 4);
+        g.lineTo(cx + dx * (cs * 0.52), cy + dy * (cs * 0.52));
+        g.lineTo(cx + dx * 4, cy + dy * (cs * 0.52));
+        g.stroke();
+      }
+
+      // 楷隶榜书书法主字（微浮雕阴影质感）
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      const fsize = text.length >= 5 ? 50 : text.length === 4 ? 58 : 66;
+      const fsize = text.length >= 6 ? 54 : text.length === 5 ? 62 : text.length === 4 ? 72 : 84;
       g.font = `700 ${fsize}px "Noto Serif SC", "STKaiti", "KaiTi", "Songti SC", serif`;
-      g.fillText([...text].join(' '), cw / 2, ch / 2 + 3);
+      g.shadowColor = isPaper || isStone ? 'rgba(255,250,236,0.45)' : 'rgba(0,0,0,0.68)';
+      g.shadowBlur = 3;
+      g.shadowOffsetX = 2;
+      g.shadowOffsetY = 3;
+      g.fillStyle = fg;
+      const spaced = text.length <= 4 ? [...text].join(' ') : text;
+      g.fillText(spaced, cw / 2 + 6, ch / 2 + 4);
+      g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0;
+
+      // 左侧落款朱文小印（宋匾点睛之笔）
+      if (!isStone) {
+        const sx = 54, sy = ch * 0.5 - 14;
+        g.fillStyle = isVerm ? '#d9a448' : '#a82c20';
+        g.fillRect(sx, sy, 22, 28);
+        g.strokeStyle = isVerm ? '#6e1d15' : '#f2e6cf';
+        g.lineWidth = 1.6;
+        g.strokeRect(sx + 3, sy + 3, 16, 22);
+        g.fillStyle = isVerm ? '#6e1d15' : '#f2e6cf';
+        g.font = '700 13px "Noto Serif SC", serif';
+        g.fillText('汴', sx + 11, sy + 14);
+      }
     });
     _plaqueCache.set(key, tex);
   }
+
   const grp = new THREE.Group();
-  const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), mat('#3a2719'));
+  const isStone = theme === 'stone';
+  const depth = isStone ? 0.08 : 0.068;
+  const frameCol = isStone ? '#6e675b' : theme === 'vermilion' ? '#3a1a12' : '#2e1d12';
+  const frameMat = mat(frameCol, { roughness: isStone ? 0.88 : 0.55, metalness: 0.08, noSnow: true });
+  const goldMat = mat('#c89c46', { roughness: 0.36, metalness: 0.62, noSnow: true });
+
+  const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), frameMat);
   board.castShadow = true;
   grp.add(board);
-  const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65, metalness: 0.08 });
-  const front = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.96, h * 0.9), faceMat);
-  front.position.z = 0.046;
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.96, h * 0.9), faceMat);
-  back.position.z = -0.046;
+
+  // 雕花花梨木立体凸出外框（四条线脚）
+  const rimT = Math.min(0.055, h * 0.085);
+  const rimD = depth + 0.032;
+  const topBar = new THREE.Mesh(new THREE.BoxGeometry(w + rimT * 0.7, rimT, rimD), frameMat);
+  topBar.position.y = h * 0.5 - rimT * 0.3;
+  const botBar = topBar.clone(); botBar.position.y = -h * 0.5 + rimT * 0.3;
+  const lftBar = new THREE.Mesh(new THREE.BoxGeometry(rimT, h, rimD), frameMat);
+  lftBar.position.x = -w * 0.5 + rimT * 0.3;
+  const rgtBar = lftBar.clone(); rgtBar.position.x = w * 0.5 - rimT * 0.3;
+  grp.add(topBar, botBar, lftBar, rgtBar);
+
+  // 四角鎏金包角与顶部铜环吊耳
+  if (!isStone) {
+    const cornerG = new THREE.BoxGeometry(rimT * 1.45, rimT * 1.45, rimD + 0.008);
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        const corner = new THREE.Mesh(cornerG, goldMat);
+        corner.position.set(sx * (w * 0.5 - rimT * 0.25), sy * (h * 0.5 - rimT * 0.25), 0);
+        grp.add(corner);
+      }
+      const lug = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.012, 6, 10), goldMat);
+      lug.position.set(sx * w * 0.32, h * 0.5 + 0.035, 0);
+      grp.add(lug);
+    }
+  }
+
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: isStone ? 0.88 : 0.52,
+    metalness: isStone ? 0.02 : 0.14,
+  });
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(w - rimT * 1.15, h - rimT * 1.15), faceMat);
+  front.position.z = depth * 0.5 + 0.004;
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(w - rimT * 1.15, h - rimT * 1.15), faceMat);
+  back.position.z = -depth * 0.5 - 0.004;
   back.rotation.y = Math.PI;
   grp.add(front, back);
   return grp;
@@ -681,39 +867,47 @@ export function makeBannerMesh(text, w = 0.56, h = 1.75, style = 'wine') {
   const key = `BN:${text}:${style}`;
   let tex = _plaqueCache.get(key);
   if (!tex) {
-    const cw = 160, ch = 480;
+    const cw = 192, ch = 540;
     tex = makeCanvas(cw, ch, (g) => {
       const styles = {
-        wine: { bg: '#9e3325', top: '#2b4d66', fg: '#f6ead2', border: '#e0b864' },
-        tea:  { bg: '#45695e', top: '#8c3325', fg: '#f5ecd8', border: '#d8bc7c' },
-        cloth:{ bg: '#f0e4c8', top: '#8c3325', fg: '#261d15', border: '#9c7c46' },
-        blue: { bg: '#38566e', top: '#9e3325', fg: '#f5ecd8', border: '#d8bc7c' },
+        wine: { bg: '#962e21', top: '#284961', fg: '#f6ead2', border: '#dfb65f' },
+        tea:  { bg: '#3f6358', top: '#892f22', fg: '#f5ecd8', border: '#d8bc7c' },
+        cloth:{ bg: '#eee1c2', top: '#892f22', fg: '#261d15', border: '#9c7c46' },
+        blue: { bg: '#335168', top: '#962e21', fg: '#f5ecd8', border: '#d8bc7c' },
       };
       const st = styles[style] || styles.cloth;
       g.fillStyle = st.bg;
       g.fillRect(0, 0, cw, ch);
-      // 宋式酒帘“燕尾/青顶”包首
+      // 织麻/细绢肌理
+      g.fillStyle = 'rgba(0,0,0,0.045)';
+      for (let y = 0; y < ch; y += 5) g.fillRect(0, y, cw, 1.5);
+      for (let x = 0; x < cw; x += 7) g.fillRect(x, 0, 1, ch);
+      // 宋式酒帘包首 + 云纹横带
       g.fillStyle = st.top;
-      g.fillRect(0, 0, cw, 74);
+      g.fillRect(0, 0, cw, 82);
+      g.fillStyle = st.border;
+      g.fillRect(0, 80, cw, 5);
       g.strokeStyle = st.border;
-      g.lineWidth = 6;
-      g.strokeRect(7, 7, cw - 14, ch - 14);
+      g.lineWidth = 5;
+      g.strokeRect(8, 8, cw - 16, ch - 16);
+      g.lineWidth = 2;
+      g.strokeRect(16, 92, cw - 32, ch - 108);
       g.fillStyle = st.fg;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       const chars = [...text];
-      const fsize = chars.length > 3 ? 52 : chars.length === 1 ? 82 : 64;
+      const fsize = chars.length > 3 ? 56 : chars.length === 1 ? 92 : 72;
       g.font = `700 ${fsize}px "Noto Serif SC", "STKaiti", "KaiTi", "Songti SC", serif`;
-      const span = ch - 110;
+      const span = ch - 126;
       chars.forEach((ch2, idx) => {
-        g.fillText(ch2, cw / 2, 95 + ((idx + 0.5) / chars.length) * span);
+        g.fillText(ch2, cw / 2, 108 + ((idx + 0.5) / chars.length) * span);
       });
     });
     _plaqueCache.set(key, tex);
   }
   const m = new THREE.MeshStandardMaterial({
     map: tex,
-    roughness: 0.92,
+    roughness: 0.9,
     side: THREE.FrontSide,
   });
   const grp = new THREE.Group();
@@ -724,6 +918,20 @@ export function makeBannerMesh(text, w = 0.56, h = 1.75, style = 'wine') {
   p2.rotation.y = Math.PI;
   p1.castShadow = true;
   grp.add(p1, p2);
+  // 天杆与地轴木卷轴（垂坠自然，不再像硬纸片）
+  const rodM = mat('#3a2718', { roughness: 0.65, noSnow: true });
+  const capM = mat('#cfa24a', { roughness: 0.35, metalness: 0.6, noSnow: true });
+  for (const sy of [-1, 1]) {
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, w + 0.14, 7), rodM);
+    rod.rotation.z = Math.PI / 2;
+    rod.position.y = sy * h * 0.5;
+    grp.add(rod);
+    for (const sx of [-1, 1]) {
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), capM);
+      cap.position.set(sx * (w * 0.5 + 0.075), sy * h * 0.5, 0);
+      grp.add(cap);
+    }
+  }
   grp.userData.isBanner = true;
   return grp;
 }

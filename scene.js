@@ -19,7 +19,7 @@ import {
 } from './materials.js';
 import {
   BRIDGE_CFG, bridgeArcY, buildRainbowBridge,
-  buildSongShop, buildSunYangZhengDian, buildWatersideTeaHouse,
+  buildSongShop, buildSongPaifang, buildSunYangZhengDian, buildWatersideTeaHouse,
   buildCountryCottage, buildCityGateTower,
   buildHeroShip, buildRiverBoat,
   buildSongPerson, animateSongPerson,
@@ -331,6 +331,14 @@ for (const s of songNorth) { const b = buildSongShop(s); b.position.set(s.x, GRO
 const zhengDian = buildSunYangZhengDian();
 zhengDian.position.set(-109.5, GROUND_Y, -23.0);
 scene.add(zhengDian); collectBanners(zhengDian);
+
+// 虹桥北桥头官式「四柱三间三楼」宋式木石牌坊「虹桥坊」
+const bridgePaifang = buildSongPaifang('虹桥坊', {
+  festive: false, fiveRoof: false, plaqueTheme: 'lacquer',
+  midW: 3.55, sideW: 1.52, hMid: 5.85, hSide: 3.98,
+});
+bridgePaifang.position.set(-142.0, GROUND_Y, -17.6);
+scene.add(bridgePaifang);
 
 const songSouth = [
   { x: -172, z: 21.4, w: 7.6, d: 5.4, stories: 2, name: '杨家应症', banner: '药', bannerStyle: 'cloth' },
@@ -2134,6 +2142,13 @@ window.__scene = {
   },
   closeStudio() { document.body.classList.remove('studio-open'); },
   goChapter(k) { camera.fov = 24; camera.updateProjectionMatrix(); flyToChapter(k, true); },
+  setCam(x, y, z, az = 0.2, el = 0.24, dist = 28) {
+    viewMode = 'scroll'; syncViewButtons();
+    camera.fov = 24; camera.updateProjectionMatrix();
+    camTarget.set(x, y, z); tPos.set(x, y, z);
+    camAz = tAz = az; camEl = tEl = el;
+    camDist = tDist = Math.max(8, dist);
+  },
   focusStory(id) { focusStory(id, true); },
   toggleStories(v) { storyDrawer.classList.toggle('open', v); storyBtn.classList.toggle('active', v); },
   enter() { dismissIntro(false); },

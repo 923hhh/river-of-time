@@ -85,7 +85,11 @@ export function buildArtDecoCinema(opts = {}) {
   sg.position.set(0, 4.55, d * 0.5 + 2.45); g.add(sg);
   if (opts.vSign) {
     const vs = makeEraSignMesh(opts.vSign, 0.9, 3.6, { vertical: true, bg: '#1e1612', fg: '#ffd982', border: '#d4a348', glow: true });
-    vs.position.set(w * 0.5 + 0.5, 7.6, d * 0.5 + 0.25); g.add(vs);
+    vs.position.set(w * 0.5 + 0.52, 7.6, d * 0.5 + 0.25); g.add(vs);
+    for (const dy of [-1.25, 1.25]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.08), bronzeM);
+      arm.position.set(w * 0.5 + 0.22, 7.6 + dy, d * 0.5 + 0.25); g.add(arm);
+    }
   }
   return g;
 }
@@ -164,7 +168,12 @@ export function buildShikumenHouse(opts = {}) {
   }
   if (opts.vSign) {
     const vs = makeEraSignMesh(opts.vSign, 0.8, 3.0, { vertical: true, bg: '#1d1814', fg: '#f0dfab', border: '#c9a048' });
-    vs.position.set(w * 0.5 + 0.5, 4.4, d * 0.5 + 0.2); g.add(vs);
+    vs.position.set(w * 0.5 + 0.52, 4.4, d * 0.5 + 0.2); g.add(vs);
+    const ironB = mat('#2a2826', { roughness: 0.5, metalness: 0.5, noSnow: true });
+    for (const dy of [-1.05, 1.05]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.07, 0.07), ironB);
+      arm.position.set(w * 0.5 + 0.22, 4.4 + dy, d * 0.5 + 0.2); g.add(arm);
+    }
   }
   return g;
 }

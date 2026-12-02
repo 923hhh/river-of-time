@@ -156,10 +156,10 @@ export function buildSweepingRoof(w, d, roofH, opts = {}) {
 }
 
 /* ───────── 宋式斗拱简组（檐下木构韵律） ───────── */
-function addBracketRow(parent, w, y, z, count, col = PAL.timberDark) {
+function addBracketRow(parent, w, y, z, count, col = PAL.timberDark, x0 = 0) {
   const m = mat(col);
   for (let i = 0; i < count; i++) {
-    const x = ((i + 0.5) / count - 0.5) * (w * 0.88);
+    const x = x0 + ((i + 0.5) / count - 0.5) * (w * 0.88);
     const dou = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.28), m);
     dou.position.set(x, y, z);
     parent.add(dou);
@@ -316,8 +316,15 @@ export function buildSongShop(opts = {}) {
   // 5. 匾额、挑杆酒帘/招幌与双红灯笼
   if (opts.name) {
     const plaque = makePlaqueMesh(opts.name, Math.min(3.1, w * 0.48), 0.62, opts.plaqueTheme || 'lacquer');
-    plaque.position.set(0, baseY + lowH + 0.38, d * 0.5 + 0.58);
+    plaque.position.set(0, baseY + lowH + 0.44, d * 0.5 + 0.54);
+    plaque.rotation.x = 0.08; // 宋匾微微前俯，便于街面行人仰观
     g.add(plaque);
+    // 匾后双木托枋（牢牢衔接檐口，绝不悬空）
+    for (const sx of [-0.75, 0.75]) {
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.48), darkWoodM);
+      strut.position.set(sx, baseY + lowH + 0.44, d * 0.5 + 0.28);
+      g.add(strut);
+    }
   }
   if (opts.banner) {
     const sx = opts.bannerSide ?? 1;
@@ -339,7 +346,273 @@ export function buildSongShop(opts = {}) {
   return g;
 }
 
-/* ───────── 标志地标：孙羊正店 + 三层彩楼欢门（《东京梦华录》汴京七十二正店） ───────── */
+/* ───────── 宋式官造「四柱三间三楼/五楼」木石牌坊 & 彩楼欢门工厂 ───────── */
+export function buildSongPaifang(title = '虹桥坊', opts = {}) {
+  const g = new THREE.Group();
+  const festive = !!opts.festive;       // 孙羊正店彩楼欢门模式：朱漆彩锦 + 五楼错落飞檐 + 宫灯 + 高挑酒幡
+  const fiveRoof = opts.fiveRoof ?? festive;
+  const midW = opts.midW ?? 3.6;        // 明间跨度
+  const sideW = opts.sideW ?? 1.62;     // 次间跨度
+  const hMid = opts.hMid ?? (festive ? 6.35 : 5.95);
+  const hSide = opts.hSide ?? (festive ? 4.25 : 4.05);
+  const roofCol = opts.roofColor || (festive ? '#4c5960' : '#566064');
+
+  const stoneM = matTex('masonry', '#aba292', [2, 1]);
+  const stoneDark = mat('#7e7668', { roughness: 0.86 });
+  const colMat = matTex('wood', festive ? PAL.vermilion : '#6c3824', [1, 2]);
+  const beamDark = matTex('wood', PAL.timberDark, [2, 1]);
+  const goldM = mat('#cfa248', { roughness: 0.36, metalness: 0.58, noSnow: true });
+  const fretRed = mat('#8f2b1f', { roughness: 0.72 });
+  const fretJade = mat('#3e6a5c', { roughness: 0.76 });
+
+  const xIn = midW * 0.5;               // 内侧主柱 X (±1.8)
+  const xOut = xIn + sideW;             // 外侧边柱 X (±3.42)
+
+  // 1. 四座青石雕花抱鼓石 / 夹杆石柱础（牢牢扎根地面 y=0，绝不悬空）
+  const colSpecs = [
+    { x: -xOut, h: hSide, r: 0.115 },
+    { x: -xIn,  h: hMid,  r: 0.14 },
+    { x:  xIn,  h: hMid,  r: 0.14 },
+    { x:  xOut, h: hSide, r: 0.115 },
+  ];
+  for (const c of colSpecs) {
+    // 须弥青石方台座
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.24, 1.05), stoneM);
+    plinth.position.set(c.x, 0.12, 0);
+    plinth.castShadow = plinth.receiveShadow = true;
+    g.add(plinth);
+    const stepTop = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.86), stoneDark);
+    stepTop.position.set(c.x, 0.31, 0);
+    g.add(stepTop);
+    // 前后成对青石抱鼓石（圆鼓 + 卷云底座）
+    for (const sz of [-1, 1]) {
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 12), stoneM);
+      drum.rotation.z = Math.PI / 2;
+      drum.position.set(c.x, 0.52, sz * 0.32);
+      g.add(drum);
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.26), stoneDark);
+      cheek.position.set(c.x, 0.42, sz * 0.24);
+      g.add(cheek);
+    }
+    // 朱漆 / 栗木圆柱 + 鎏金柱箍
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 0.88, c.r, c.h, 10), colMat);
+    col.position.set(c.x, 0.24 + c.h * 0.5, 0);
+    col.castShadow = true;
+    g.add(col);
+    for (const ry of [0.85, c.h * 0.62, c.h - 0.18]) {
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 1.06, c.r * 1.06, 0.08, 10), goldM);
+      ring.position.set(c.x, 0.24 + ry, 0);
+      g.add(ring);
+    }
+  }
+
+  // 雕花雀替（梁柱交接处镂空云纹花牙）辅助构造
+  function addQueti(xEdge, dirX, yTop, span = 0.52) {
+    const q1 = new THREE.Mesh(new THREE.BoxGeometry(span, 0.14, 0.12), goldM);
+    q1.position.set(xEdge + dirX * span * 0.5, yTop - 0.16, 0);
+    const q2 = new THREE.Mesh(new THREE.BoxGeometry(span * 0.66, 0.14, 0.11), fretRed);
+    q2.position.set(xEdge + dirX * span * 0.33, yTop - 0.28, 0);
+    const q3 = new THREE.Mesh(new THREE.BoxGeometry(span * 0.36, 0.12, 0.1), goldM);
+    q3.position.set(xEdge + dirX * span * 0.18, yTop - 0.39, 0);
+    g.add(q1, q2, q3);
+  }
+
+  // 透雕花格额枋（上下双枋之间夹冰裂/棂格花板）辅助构造
+  function addLatticeTransom(cx, spanW, yLow, yHigh, accentMat) {
+    const bLow = new THREE.Mesh(new THREE.BoxGeometry(spanW, 0.18, 0.24), beamDark);
+    bLow.position.set(cx, yLow, 0);
+    const bHigh = new THREE.Mesh(new THREE.BoxGeometry(spanW, 0.16, 0.22), beamDark);
+    bHigh.position.set(cx, yHigh, 0);
+    g.add(bLow, bHigh);
+    // 描金边线
+    const gTrim = new THREE.Mesh(new THREE.BoxGeometry(spanW - 0.1, 0.04, 0.25), goldM);
+    gTrim.position.set(cx, yLow + 0.09, 0);
+    g.add(gTrim);
+    // 竖向透雕棂条与中心花结
+    const hGap = yHigh - yLow - 0.16;
+    const midY = (yLow + yHigh) * 0.5;
+    const count = Math.max(4, Math.round(spanW * 2.8));
+    for (let i = 1; i < count; i++) {
+      const mx = cx - spanW * 0.5 + (i / count) * spanW;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.045, hGap, 0.08), i % 2 === 0 ? goldM : accentMat);
+      bar.position.set(mx, midY, 0);
+      g.add(bar);
+    }
+    const midBar = new THREE.Mesh(new THREE.BoxGeometry(spanW - 0.2, 0.045, 0.09), goldM);
+    midBar.position.set(cx, midY, 0);
+    g.add(midBar);
+  }
+
+  // 2. 明间大额枋、花板、字牌楼与雀替
+  const midLowY = 3.55;
+  const midHighY = 4.22;
+  addLatticeTransom(0, midW, midLowY, midHighY, festive ? fretJade : fretRed);
+  addQueti(-xIn + 0.12, 1, midLowY, 0.56);
+  addQueti( xIn - 0.12, -1, midLowY, 0.56);
+
+  // 字牌楼承托柱与顶部大梁
+  const topBeamY = hMid - 0.12;
+  const topBeam = new THREE.Mesh(new THREE.BoxGeometry(midW + 0.45, 0.22, 0.3), beamDark);
+  topBeam.position.set(0, topBeamY, 0);
+  g.add(topBeam);
+  for (const sx of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.11, topBeamY - midHighY, 0.14), colMat);
+    p.position.set(sx * (midW * 0.38), (topBeamY + midHighY) * 0.5, 0);
+    g.add(p);
+  }
+
+  // 正中匾额（字牌楼核心）
+  const plaqueTheme = opts.plaqueTheme || (festive ? 'vermilion' : 'lacquer');
+  const plaqueW = Math.min(midW * 0.72, 2.65);
+  const plaqueH = 0.74;
+  const plaqueY = (midHighY + topBeamY) * 0.5 + 0.04;
+  const plaque = makePlaqueMesh(title, plaqueW, plaqueH, plaqueTheme);
+  plaque.position.set(0, plaqueY, 0.12);
+  g.add(plaque);
+
+  // 3. 左右次间额枋、花板与雀替
+  const sideLowY = 2.95;
+  const sideHighY = 3.52;
+  for (const sx of [-1, 1]) {
+    const scx = sx * (xIn + sideW * 0.5);
+    addLatticeTransom(scx, sideW, sideLowY, sideHighY, fretRed);
+    addQueti(sx * (xIn + 0.12), sx, sideLowY, 0.42);
+    addQueti(sx * (xOut - 0.12), -sx, sideLowY, 0.42);
+    const sideTopBeam = new THREE.Mesh(new THREE.BoxGeometry(sideW + 0.35, 0.18, 0.26), beamDark);
+    sideTopBeam.position.set(scx, hSide - 0.05, 0);
+    g.add(sideTopBeam);
+    // 次间斗拱（前后双面，精准对齐次间中心 scx）
+    addBracketRow(g, sideW + 0.1, hSide + 0.08, 0.14, 3, festive ? PAL.vermilion : PAL.timberDark, scx);
+    addBracketRow(g, sideW + 0.1, hSide + 0.08, -0.14, 3, festive ? PAL.vermilion : PAL.timberDark, scx);
+  }
+
+  // 明间斗拱（前后双面）
+  addBracketRow(g, midW + 0.15, hMid + 0.1, 0.16, 5, festive ? PAL.vermilion : PAL.timberDark);
+  addBracketRow(g, midW + 0.15, hMid + 0.1, -0.16, 5, festive ? PAL.vermilion : PAL.timberDark);
+
+  // 4. 真正带举折起翘的宋式琉璃青瓦飞檐屋顶（主楼 + 次楼 + 可选五楼夹楼）
+  const mainRoof = buildSweepingRoof(midW + 0.42, 1.38, 1.18, {
+    color: roofCol, wallColor: '#efe4ce', lift: 0.46, overhangX: 0.52, overhangZ: 0.38,
+  });
+  mainRoof.position.set(0, hMid + 0.22, 0);
+  g.add(mainRoof);
+
+  // 正脊中心鎏金火焰宝珠
+  const pearlBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.18, 8), goldM);
+  pearlBase.position.set(0, hMid + 1.5, 0);
+  const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), goldM);
+  pearl.position.set(0, hMid + 1.66, 0);
+  g.add(pearlBase, pearl);
+
+  // 左右次间双翼飞檐顶
+  for (const sx of [-1, 1]) {
+    const scx = sx * (xIn + sideW * 0.54);
+    const sRoof = buildSweepingRoof(sideW + 0.28, 1.18, 0.78, {
+      color: roofCol, wallColor: '#efe4ce', lift: 0.34, overhangX: 0.36, overhangZ: 0.32,
+    });
+    sRoof.position.set(scx, hSide + 0.2, 0);
+    g.add(sRoof);
+  }
+
+  // 五楼模式：左右上层夹楼小飞檐（错落叠檐，留足正中「字牌楼」呼吸空间）
+  if (fiveRoof) {
+    for (const sx of [-1, 1]) {
+      const ex = sx * (xIn + 0.84);
+      // 夹楼短立柱与承枋
+      const ePost = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.082, 1.05, 8), colMat);
+      ePost.position.set(ex + sx * 0.34, hSide + 0.58, 0);
+      g.add(ePost);
+      const eBeam = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.13, 0.22), beamDark);
+      eBeam.position.set(ex, hSide + 1.08, 0);
+      g.add(eBeam);
+      const eRoof = buildSweepingRoof(1.16, 1.02, 0.56, {
+        color: roofCol, wallColor: '#efe4ce', lift: 0.26, overhangX: 0.24, overhangZ: 0.24,
+      });
+      eRoof.position.set(ex, hSide + 1.15, 0);
+      g.add(eRoof);
+    }
+  }
+
+  // 5. 彩楼欢门专属：宋韵彩锦云肩挂落 + 鎏金流苏 + 错落宫灯 + 高挑「新酒」酒幡
+  if (festive) {
+    // 细腻弧形彩锦云肩（替代笨重圆筒，典雅灵动）
+    const silkRed = mat('#a62d20', { roughness: 0.78 });
+    const silkJade = mat('#366656', { roughness: 0.78 });
+    // 明间大额枋下四连弧彩锦挂落
+    const swags = 4;
+    const swagSpan = (midW - 0.55) / swags;
+    for (let i = 0; i < swags; i++) {
+      const sx0 = -(midW - 0.55) * 0.5 + (i + 0.5) * swagSpan;
+      const arc = new THREE.Mesh(
+        new THREE.TorusGeometry(swagSpan * 0.46, 0.055, 6, 12, Math.PI),
+        i % 2 === 0 ? silkRed : silkJade
+      );
+      arc.rotation.z = Math.PI; // 弧底向下自然垂挂
+      arc.position.set(sx0, midLowY - 0.08, 0.14);
+      g.add(arc);
+      // 彩弧交点鎏金垂穗
+      const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.032, 0.24, 6), goldM);
+      tassel.position.set(sx0 + swagSpan * 0.48, midLowY - 0.22, 0.14);
+      if (i < swags - 1) g.add(tassel);
+    }
+    // 次间双弧彩锦挂落
+    for (const sx of [-1, 1]) {
+      const scx = sx * (xIn + sideW * 0.5);
+      for (const dxi of [-0.34, 0.34]) {
+        const arc = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 6, 10, Math.PI), silkRed);
+        arc.rotation.z = Math.PI;
+        arc.position.set(scx + dxi, sideLowY - 0.08, 0.13);
+        g.add(arc);
+      }
+    }
+    // 6 盏错落暖光宫灯（明间双盏 + 次间双盏 + 字牌楼高双盏）
+    const lanCoords = [
+      [-xIn + 0.42, midLowY - 0.46, 0.24, 1.05],
+      [ xIn - 0.42, midLowY - 0.46, 0.24, 1.05],
+      [-(xIn + sideW * 0.5), sideLowY - 0.42, 0.22, 0.92],
+      [ (xIn + sideW * 0.5), sideLowY - 0.42, 0.22, 0.92],
+      [-xIn + 0.34, topBeamY - 0.48, 0.28, 0.96],
+      [ xIn - 0.34, topBeamY - 0.48, 0.28, 0.96],
+    ];
+    for (const [lx, ly, lz, sc] of lanCoords) {
+      const lan = makeLantern(sc);
+      lan.position.set(lx, ly, lz);
+      g.add(lan);
+    }
+    // 右侧高挑青竹大酒旗（带青石旗座与鎏金矛头）
+    if (opts.wineFlag !== false) {
+      const fx = xOut + 0.88;
+      const flagBase = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.42), stoneDark);
+      flagBase.position.set(fx, 0.17, 0.22);
+      g.add(flagBase);
+      const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.065, 9.2, 8), beamDark);
+      flagPole.position.set(fx, 4.6, 0.22);
+      g.add(flagPole);
+      const spear = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.32, 6), goldM);
+      spear.position.set(fx, 9.34, 0.22);
+      g.add(spear);
+      const crossArm = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.96, 6), beamDark);
+      crossArm.rotation.z = Math.PI / 2;
+      crossArm.position.set(fx + 0.46, 8.75, 0.22);
+      g.add(crossArm);
+      const wineFlag = makeBannerMesh('新酒', 0.78, 2.35, 'wine');
+      wineFlag.position.set(fx + 0.46, 7.52, 0.22);
+      wineFlag.userData.phase = 0.8;
+      g.add(wineFlag);
+    }
+  } else {
+    // 官式木石牌坊：左右两盏素雅宫灯
+    for (const sx of [-1, 1]) {
+      const lan = makeLantern(0.95);
+      lan.position.set(sx * (xIn - 0.38), midLowY - 0.44, 0.22);
+      g.add(lan);
+    }
+  }
+
+  return g;
+}
+
+/* ───────── 标志地标：孙羊正店 + 五楼彩楼欢门（《东京梦华录》汴京七十二正店） ───────── */
 export function buildSunYangZhengDian() {
   const g = new THREE.Group();
   const W = 13.5, D = 8.4;
@@ -417,84 +690,28 @@ export function buildSunYangZhengDian() {
   mainRoof.position.y = y1 + h2;
   g.add(mainRoof);
 
-  // 牌匾「孙羊正店」
-  const mainPlaque = makePlaqueMesh('孙羊正店', 3.6, 0.88, 'vermilion');
-  mainPlaque.position.set(0, y1 + h2 + 0.45, D2 * 0.5 + 0.95);
+  // 牌匾「孙羊正店」（高悬主殿重檐正中，与前方五楼彩楼错落呼应、绝不遮挡）
+  const mainPlaque = makePlaqueMesh('孙羊正店', 3.45, 0.84, 'vermilion');
+  mainPlaque.position.set(0, y1 + h2 + 0.28, D2 * 0.5 + 0.86);
+  mainPlaque.rotation.x = 0.08;
   g.add(mainPlaque);
-
-  /* ── 标志性三层竹扎「彩楼欢门」（清明上河图最具辨识度奇观） ── */
-  const arch = new THREE.Group();
-  arch.position.set(0, y0, D * 0.5 + 2.35);
-  const bambooM = mat('#b9975a', { roughness: 0.78 });
-  const silkRed = mat('#b83424', { roughness: 0.82 });
-  const silkGreen = mat('#3d705c', { roughness: 0.82 });
-  const silkGold = mat('#d9ab4c', { roughness: 0.68 });
-
-  // 四根主竹立柱（略微内收）
-  const archW = 6.2, archH = 7.4;
-  for (const sx of [-1, 1]) {
-    for (const sz of [-0.45, 0.45]) {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.12, archH, 7), bambooM);
-      p.position.set(sx * archW * 0.5, archH * 0.5, sz);
-      p.rotation.z = sx * 0.05;
-      p.castShadow = true;
-      arch.add(p);
-    }
-    // 两侧立柱间交叉竹格
-    for (let k = 0; k < 5; k++) {
-      const y = 1.4 + k * 1.15;
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.0), bambooM);
-      bar.position.set(sx * (archW * 0.5 - k * 0.06), y, 0);
-      arch.add(bar);
-    }
+  for (const sx of [-1.05, 1.05]) {
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.82), woodD);
+    strut.position.set(sx, y1 + h2 + 0.24, D2 * 0.5 + 0.44);
+    g.add(strut);
   }
-  // 三层彩楼横枋与彩绸垂花
-  const tiers = [
-    { y: 3.3, w: archW + 1.2, col: silkRed },
-    { y: 5.2, w: archW + 0.5, col: silkGreen },
-    { y: 7.0, w: archW - 0.5, col: silkRed },
-  ];
-  for (const T of tiers) {
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(T.w, 0.16, 1.1), bambooM);
-    beam.position.y = T.y;
-    arch.add(beam);
-    // 彩绸花结与垂幔
-    const drapes = 7;
-    for (let i = 0; i < drapes; i++) {
-      const dx = ((i + 0.5) / drapes - 0.5) * (T.w * 0.9);
-      const fest = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.55, 6), i % 2 === 0 ? T.col : silkGold);
-      fest.position.set(dx, T.y - 0.3, 0.56);
-      arch.add(fest);
-    }
-    // 小飞檐顶盖
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(T.w + 0.4, 0.1, 1.4), woodD);
-    cap.position.y = T.y + 0.14;
-    arch.add(cap);
-  }
-  // 欢门正中匾额「正店 · 新酒」与密集红灯笼串
-  const archPlaque = makePlaqueMesh('正店新酒', 2.8, 0.72, 'vermilion');
-  archPlaque.position.set(0, 4.3, 0.55);
-  arch.add(archPlaque);
 
-  for (let i = -3; i <= 3; i++) {
-    const lan = makeLantern(1.05);
-    lan.position.set(i * 0.95, 3.0 - Math.abs(i) * 0.06, 0.68);
-    arch.add(lan);
-  }
-  for (const sx of [-1, 1]) {
-    const lanHi = makeLantern(1.1);
-    lanHi.position.set(sx * 2.4, 6.45, 0.65);
-    arch.add(lanHi);
-  }
-  // 高挑大酒旗
-  const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 9.4, 7), woodD);
-  flagPole.position.set(archW * 0.5 + 0.9, 4.7, 0.4);
-  arch.add(flagPole);
-  const wineFlag = makeBannerMesh('新酒', 0.78, 2.35, 'wine');
-  wineFlag.position.set(archW * 0.5 + 1.35, 7.6, 0.4);
-  wineFlag.userData.phase = 0.8;
-  arch.add(wineFlag);
-
+  /* ── 标志性四柱三间五楼「彩楼欢门」（扎根街面青石抱鼓石，重檐飞翅、彩锦云肩） ── */
+  const arch = buildSongPaifang('正店新酒', {
+    festive: true,
+    fiveRoof: true,
+    plaqueTheme: 'vermilion',
+    midW: 3.7,
+    sideW: 1.62,
+    hMid: 5.72,
+    hSide: 3.92,
+  });
+  arch.position.set(0, 0, D * 0.5 + 2.35);
   g.add(arch);
   return g;
 }
@@ -577,9 +794,10 @@ export function buildWatersideTeaHouse() {
   roof.position.y = 0.3 + H;
   g.add(roof);
 
-  // 茶坊匾与「茶」字青布高幡
-  const plaque = makePlaqueMesh('临水茶坊', 2.4, 0.58, 'paper');
-  plaque.position.set(0, 0.3 + H + 0.1, D * 0.5 + 0.92);
+  // 茶坊匾与「茶」字青布高幡（清晰悬于檐梁之下，灯笼左右对称避让匾额）
+  const plaque = makePlaqueMesh('临水茶坊', 2.35, 0.58, 'paper');
+  plaque.position.set(0, 0.3 + H - 0.34, D * 0.5 + 0.68);
+  plaque.rotation.x = 0.08;
   g.add(plaque);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 5.2, 6), woodD);
   pole.position.set(W * 0.5 + 0.5, 2.7, D * 0.5 + 0.6);
@@ -589,9 +807,9 @@ export function buildWatersideTeaHouse() {
   teaFlag.userData.phase = 1.9;
   g.add(teaFlag);
 
-  for (const sx of [-3.6, 0, 3.6]) {
-    const lan = makeLantern(0.95);
-    lan.position.set(sx, 0.3 + H - 0.35, D * 0.5 + 0.85);
+  for (const sx of [-3.6, -1.62, 1.62, 3.6]) {
+    const lan = makeLantern(0.92);
+    lan.position.set(sx, 0.3 + H - 0.38, D * 0.5 + 0.85);
     g.add(lan);
   }
   return g;
@@ -679,15 +897,20 @@ export function buildCityGateTower() {
   topSpan.castShadow = topSpan.receiveShadow = true;
   g.add(topSpan);
 
-  // 券顶拱石装饰（东、西两侧）
+  // 券顶拱石装饰与东西两面「东水门」青石门额（镶嵌于券顶拱心石正上方，绝不穿模）
   for (const sx of [-1, 1]) {
     const archRing = new THREE.Mesh(
-      new THREE.TorusGeometry(tunnelW * 0.5, 0.32, 8, 20, Math.PI),
+      new THREE.TorusGeometry(tunnelW * 0.48, 0.24, 8, 20, Math.PI),
       brickDark
     );
     archRing.rotation.y = Math.PI / 2;
-    archRing.position.set(sx * (wallT * 0.5 + 0.04), tunnelH - tunnelW * 0.25, 0);
+    archRing.position.set(sx * (wallT * 0.5 + 0.03), tunnelH - tunnelW * 0.32, 0);
     g.add(archRing);
+
+    const stoneTablet = makePlaqueMesh('东水门', 2.15, 0.66, 'stone');
+    stoneTablet.position.set(sx * (wallT * 0.5 + 0.14), wallH - 0.52, 0);
+    stoneTablet.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
+    g.add(stoneTablet);
   }
   // 城门洞内暗影与朱红大门扉
   for (const sz of [-1, 1]) {

@@ -230,14 +230,20 @@ export function buildRepublicArcade(opts = {}) {
   ped.rotation.z = Math.PI / 2; ped.rotation.y = Math.PI / 2;
   ped.position.set(0, y0 + totalH + 1.12, d * 0.5); g.add(ped);
 
-  // 民国金字横匾 & 竖招（置于骑楼石梁正前方上方，清晰无遮挡）
+  // 民国金字横匾 & 竖招（贴合二层铁艺阳台栏杆外立面，彻底告别栏杆穿模，附锻铁挑架）
   if (opts.name) {
-    const hSign = makeEraSignMesh(opts.name, Math.min(4.8, w * 0.56), 0.96, { bg: '#1e1712', fg: '#f2de9f', border: '#c49b46' });
-    hSign.position.set(0, y0 + h1 + 0.36, d * 0.5 + 0.48); g.add(hSign);
+    const hSign = makeEraSignMesh(opts.name, Math.min(4.8, w * 0.56), 0.86, { bg: '#1e1712', fg: '#f2de9f', border: '#c49b46' });
+    hSign.position.set(0, y0 + h1 + 0.58, d * 0.5 + 0.72); g.add(hSign);
   }
   if (opts.vSign) {
-    const vs = makeEraSignMesh(opts.vSign, 0.85, 3.3, { vertical: true, bg: '#1d1814', fg: '#f0dfab', border: '#c9a048' });
-    vs.position.set(w * 0.5 + 0.48, y0 + h1 + 1.8, d * 0.5 + 0.2); g.add(vs);
+    const vs = makeEraSignMesh(opts.vSign, 0.82, 3.25, { vertical: true, bg: '#1d1814', fg: '#f0dfab', border: '#c9a048' });
+    vs.position.set(w * 0.5 + 0.52, y0 + h1 + 1.85, d * 0.5 + 0.22); g.add(vs);
+    // 锻铁侧壁支架（把竖招稳固铆接于山墙，不再悬空）
+    for (const dy of [-1.15, 1.15]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.07, 0.07), darkM);
+      arm.position.set(w * 0.5 + 0.22, y0 + h1 + 1.85 + dy, d * 0.5 + 0.22);
+      g.add(arm);
+    }
   }
   return g;
 }
@@ -482,12 +488,27 @@ export function build80sBuilding(opts = {}) {
     tank.position.set(w * 0.26, totalH + 1.1, -d * 0.15); g.add(tank);
   }
 
-  // 80年代红白/绿白国营大招牌
+  // 80年代红白/绿白国营大招牌（屋顶大牌附角钢支架，稳固立于女儿墙上）
   if (opts.name) {
     const signBg = opts.signBg || '#9e2b22';
-    const sg = makeEraSignMesh(opts.name, Math.min(6.4, w * 0.68), 1.05, { bg: signBg, fg: '#fbf5e8', border: '#fbf5e8', glow: !!opts.rooftopSign });
-    sg.position.set(0, opts.rooftopSign ? totalH + 1.15 : h1 + 0.65, d * 0.5 + (opts.rooftopSign ? 0.1 : 0.78));
+    const sgW = Math.min(6.4, w * 0.68);
+    const sg = makeEraSignMesh(opts.name, sgW, 1.05, { bg: signBg, fg: '#fbf5e8', border: '#fbf5e8', glow: !!opts.rooftopSign });
+    const sgY = opts.rooftopSign ? totalH + 1.18 : h1 + 0.65;
+    const sgZ = d * 0.5 + (opts.rooftopSign ? 0.08 : 0.78);
+    sg.position.set(0, sgY, sgZ);
     g.add(sg);
+    if (opts.rooftopSign) {
+      const steelM = mat('#5a6065', { roughness: 0.5, metalness: 0.45, noSnow: true });
+      for (const sx of [-sgW * 0.36, 0, sgW * 0.36]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 0.1), steelM);
+        leg.position.set(sx, totalH + 0.42, sgZ);
+        g.add(leg);
+        const brace = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.95, 0.08), steelM);
+        brace.position.set(sx, totalH + 0.58, sgZ - 0.32);
+        brace.rotation.x = 0.55;
+        g.add(brace);
+      }
+    }
   }
   return g;
 }
