@@ -1040,6 +1040,8 @@ const HOTSPOTS = [
     b: '北宋汴河最有名的无柱木拱桥。工匠以巨木纵横编织成两套拱骨，不立一柱而单孔飞跨汴河，“饰以丹雘，宛如飞虹”。' },
   { id: 'ship', p: [-130.8, 3.4, 0.7], tag: '倒桅过桥', t: '汴河大船倒桅过桥', src: '北宋卷画眼',
     b: '满载漕粮的宋代大船正欲穿过桥孔，船工急忙放倒双脚桅杆，篷顶水手挥舞长篙抵桥，桥上百姓凭栏惊呼相助。' },
+  { id: 'wuxia', p: [-142.0, 5.2, -14.8], tag: '武侠 · 虹桥剑影', t: '虹桥坊 · 白衣剑客战玄衣刀客', src: '北宋江湖武侠',
+    b: '虹桥坊青石广场之上，白衣剑客执青霜长剑对阵玄衣斗笠刀客：疾步快剑交锋火星迸裂，双侠轻功腾空五米凌空对斩，月牙剑气破空而出。' },
   { id: 'zhengdian', p: [-109.5, 8.2, -16.5], tag: '孙羊正店', t: '孙羊正店 · 彩楼欢门', src: '《东京梦华录》卷二',
     b: '汴京七十二正店之首。门前立四柱三间五楼“彩楼欢门”，青石抱鼓石扎根街面，重檐飞翅悬缀朱翠云肩与暖光宫灯。' },
   { id: 'pagoda', p: [-164.0, 26.0, -46.5], tag: '北宋 · 灵感铁塔', t: '开宝寺灵感铁塔', src: '北宋皇祐元年（1049）',
@@ -1137,7 +1139,7 @@ function openCard(i) {
   HOTSPOTS.forEach((s, idx) => s.el.classList.toggle('active', idx === i));
   viewMode = 'scroll'; syncViewButtons();
   tPos.set(h.p[0], Math.max(2.2, h.p[1] - 2.4), h.p[2]);
-  tDist = (h.id === 'pearl' || h.id === 'canton') ? 92 : h.id === 'ultraman' ? 84 : (h.id === 'pavilion' || h.id === 'pagoda') ? 66 : 38;
+  tDist = (h.id === 'pearl' || h.id === 'canton') ? 92 : h.id === 'ultraman' ? 84 : h.id === 'wuxia' ? 24 : (h.id === 'pavilion' || h.id === 'pagoda') ? 66 : 38;
   tEl = 0.28;
 }
 function closeCard() {

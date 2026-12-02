@@ -1321,12 +1321,30 @@ export function buildMicroStories(scene, env) {
       }
     }
 
-    /* ── 4. 16秒循环特摄动作编舞与光效驱动 ── */
-    const CYCLE = 16.0;
+    /* ── 4. 18秒硬核特摄战斗编舞（蓄力 → 爆发突进 → 命中顿帧 Hit-Stop → 沉重击退 → 奥特飞踢 → 十字必杀光线） ── */
+    const CYCLE = 18.0;
+    const easeOut = (x) => 1 - Math.pow(1 - THREE.MathUtils.clamp(x, 0, 1), 3);
+    const easeInOut = (x) => { const c = THREE.MathUtils.clamp(x, 0, 1); return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2; };
+    const setSparkBurst = (cx, cy, cz, u, radius, col) => {
+      impactGroup.visible = true;
+      impactGroup.position.set(cx, cy, cz);
+      impactOrb.scale.setScalar((1.35 - u * 0.85));
+      impactOrbM.color.set(col);
+      impactOrbM.opacity = Math.max(0, 0.92 * (1 - u));
+      for (const sr of shockRings) {
+        const su = THREE.MathUtils.clamp(u * 1.15 - sr.offset * 0.25, 0, 1);
+        sr.mesh.scale.setScalar(0.6 + su * 3.2);
+        sr.mat.opacity = su > 0 ? (1 - su) * 0.88 : 0;
+      }
+      for (const sp of sparks) {
+        sp.mesh.position.set(sp.vx * u * radius, sp.vy * u * radius, sp.vz * u * radius);
+        sp.mat.opacity = Math.max(0, (1 - u) * 0.95);
+      }
+    };
+
     updaters.push((t) => {
       const p = t % CYCLE;
 
-      // 默认重置光效显隐
       beamGroup.visible = false;
       shieldGroup.visible = false;
       breathGroup.visible = false;
@@ -1334,161 +1352,221 @@ export function buildMicroStories(scene, env) {
       chargeOrb.visible = false;
       battleLight.intensity = 0;
 
-      // 怪兽背鳍与尾巴基础呼吸韵律
-      tail1.rotation.y = Math.sin(t * 2.4) * 0.34;
-      tail2.rotation.y = Math.sin(t * 2.4 - 0.8) * 0.42;
-      tail3.rotation.y = Math.sin(t * 2.4 - 1.6) * 0.48;
-      kSpineM.emissiveIntensity = 0.55 + Math.sin(t * 3.5) * 0.25;
-      mouthGlowM.opacity = 0.25;
+      // 怪兽沉重压迫感基础姿态（微伏蓄力、尾棘缓缓扫动）
+      tail1.rotation.y = Math.sin(t * 1.6) * 0.22;
+      tail2.rotation.y = Math.sin(t * 1.6 - 0.7) * 0.28;
+      tail3.rotation.y = Math.sin(t * 1.6 - 1.4) * 0.34;
+      kSpineM.emissiveIntensity = 0.5 + Math.sin(t * 2.6) * 0.18;
+      mouthGlowM.opacity = 0.22;
 
-      // 奥特曼默认格斗备战姿态与澄蓝计时器
-      let ux = -9.2, kx = 9.4;
-      uBody.position.y = 9.4 + Math.sin(t * 3.2) * 0.16;
-      uBody.rotation.set(0.08, 0, 0);
-      uHead.rotation.set(0, 0, 0);
-      uArmL.rotation.set(-1.15, 0.22, -0.32); uArmL.userData.elbow.rotation.set(-0.65, 0, 0);
-      uArmR.rotation.set(-0.85, -0.25, 0.38); uArmR.userData.elbow.rotation.set(-0.85, 0, 0);
-      uLegL.rotation.x = -0.14; uLegR.rotation.x = 0.16;
+      // 奥特曼严肃低重心格斗起手式（侧身含胸、重心下沉、双膝稳扎，绝不摇摆跳舞）
+      let ux = -9.5, uy = 0, kx = 9.5;
+      ultra.rotation.set(0, Math.PI / 2, 0);
+      uBody.position.set(0, 8.95, 0);
+      uBody.rotation.set(0.22, -0.24, 0);
+      uHead.rotation.set(-0.14, 0.24, 0);
+      uArmL.rotation.set(-1.32, 0.32, -0.22); uArmL.userData.elbow.rotation.set(-0.78, 0, 0);
+      uArmR.rotation.set(-0.62, -0.28, 0.34); uArmR.userData.elbow.rotation.set(-1.28, 0, 0);
+      uLegL.rotation.set(-0.28, 0, 0); uLegR.rotation.set(0.28, 0, 0);
 
-      kBody.position.y = 7.8 + Math.sin(t * 2.8) * 0.2;
-      kBody.rotation.set(0, 0, 0);
-      kHead.rotation.set(0, 0, 0);
-      kJaw.rotation.x = 0.18 + Math.sin(t * 3.0) * 0.08;
-      kArmL.rotation.set(-0.35 + Math.sin(t * 2.5) * 0.2, 0, -0.2);
-      kArmR.rotation.set(-0.35 - Math.sin(t * 2.5) * 0.2, 0, 0.2);
+      kBody.position.set(0, 7.65, 0);
+      kBody.rotation.set(0.12, 0, 0);
+      kHead.rotation.set(0.06, 0, 0);
+      kJaw.rotation.x = 0.16;
+      kArmL.rotation.set(-0.48, 0, -0.22);
+      kArmR.rotation.set(-0.48, 0, 0.22);
 
-      // 胸口计时器默认澄蓝
-      timerM.color.set('#68eeff');
-      timerM.emissive.set('#28dcff');
-      timerM.emissiveIntensity = 2.0 + Math.sin(t * 4.0) * 0.35;
+      timerM.color.set('#58e8ff');
+      timerM.emissive.set('#22d4ff');
+      timerM.emissiveIntensity = 2.1;
 
-      if (p < 3.6) {
-        /* ── Phase 1 (0–3.6s)：怪兽熔岩吐息 vs 奥特六边形能量光盾 ── */
-        const k = p / 3.6;
-        const firing = p > 0.55 && p < 3.25;
-        kSpineM.emissiveIntensity = 1.6 + Math.sin(t * 16.0) * 0.55;
-        kHead.rotation.x = -0.18;
-        kJaw.rotation.x = firing ? 0.62 : 0.42;
-        mouthGlowM.opacity = 1.0;
+      if (p < 3.4) {
+        /* ── Phase 1 (0–3.4s)：怪兽沉重蓄能喷射熔岩吐息，奥特曼压低重心硬扛六边形光盾 ── */
+        const firing = p > 0.75 && p < 3.05;
+        kSpineM.emissiveIntensity = p < 0.75 ? 0.8 + (p / 0.75) * 1.8 : 2.1 + Math.sin(t * 20) * 0.4;
+        kBody.rotation.x = p < 0.75 ? -0.18 * (p / 0.75) : 0.16;
+        kHead.rotation.x = p < 0.75 ? -0.28 * (p / 0.75) : -0.1;
+        kJaw.rotation.x = firing ? 0.66 : 0.35;
+        mouthGlowM.opacity = firing ? 1.0 : 0.65;
 
-        // 奥特曼双臂前推撑起光盾，重心微沉抵御冲击
-        ux = -9.6 - (firing ? Math.sin(t * 28.0) * 0.12 : 0);
-        uBody.rotation.x = 0.18;
-        uArmL.rotation.set(-1.52, -0.22, -0.18); uArmL.userData.elbow.rotation.set(-0.18, 0, 0);
-        uArmR.rotation.set(-1.52,  0.22,  0.18); uArmR.userData.elbow.rotation.set(-0.18, 0, 0);
+        // 奥特曼沉腰扎步硬抵冲击，轻微震颤退滑
+        const pushBack = firing ? easeOut((p - 0.75) / 2.3) * 0.9 : 0;
+        ux = -9.5 - pushBack + (firing ? Math.sin(t * 42) * 0.08 : 0);
+        uBody.position.y = 8.65;
+        uBody.rotation.set(0.28, 0, 0);
+        uHead.rotation.set(-0.22, 0, 0);
+        uArmL.rotation.set(-1.54, -0.18, -0.16); uArmL.userData.elbow.rotation.set(-0.14, 0, 0);
+        uArmR.rotation.set(-1.54,  0.18,  0.16); uArmR.userData.elbow.rotation.set(-0.14, 0, 0);
+        uLegL.rotation.set(-0.36, 0, 0); uLegR.rotation.set(0.36, 0, 0);
 
         if (firing) {
           const shieldX = ux + 5.65;
           const mouthX = kx - 4.4;
-          const span = Math.max(1.0, mouthX - shieldX);
+          const span = Math.max(1.2, mouthX - shieldX);
           breathGroup.visible = true;
-          breathGroup.position.set(mouthX, 16.6, -0.1);
-          breathGroup.rotation.z = Math.atan2(16.6 - 14.0, span);
-          breathGroup.scale.set(span, 1.0 + Math.sin(t * 32) * 0.16, 1.0 + Math.cos(t * 28) * 0.16);
+          breathGroup.position.set(mouthX, 16.2, -0.1);
+          breathGroup.rotation.z = Math.atan2(16.2 - 13.6, span);
+          breathGroup.scale.set(span, 1.0 + Math.sin(t * 36) * 0.12, 1.0 + Math.cos(t * 32) * 0.12);
 
           shieldGroup.visible = true;
-          shieldGroup.position.set(shieldX, 14.0, 0.2);
-          shieldDisc.rotation.z = t * 1.4;
-          shieldRim.rotation.z = -t * 1.1;
-          const pulse = 0.94 + Math.sin(t * 24) * 0.08;
-          shieldGroup.scale.setScalar(pulse);
+          shieldGroup.position.set(shieldX, 13.6, 0.2);
+          shieldDisc.rotation.z = t * 0.9;
+          shieldRim.rotation.z = -t * 0.7;
+          shieldGroup.scale.setScalar(0.98 + Math.sin(t * 30) * 0.04);
 
-          impactGroup.visible = true;
-          impactGroup.position.set(shieldX + 0.3, 14.0, 0.2);
-          impactOrb.scale.setScalar(0.75 + Math.sin(t * 30) * 0.2);
-          impactOrbM.color.set('#ffaa44');
-          for (const sr of shockRings) {
-            const u = (t * 2.2 + sr.offset) % 1;
-            sr.mesh.scale.setScalar(0.5 + u * 2.1);
-            sr.mat.opacity = (1 - u) * 0.72;
-          }
-          for (const sp of sparks) {
-            const u = (t * 2.4 + sp.ph) % 1;
-            sp.mesh.position.set(Math.abs(sp.vx) * u * 3.8, sp.vy * u * 4.5, sp.vz * u * 4.2);
-            sp.mat.opacity = (1 - u) * 0.9;
-          }
-          battleLight.color.set('#ff7a28');
-          battleLight.position.set(shieldX, 14.5, 4.5);
-          battleLight.intensity = 32 + Math.sin(t * 26) * 8;
+          setSparkBurst(shieldX + 0.3, 13.6, 0.2, (t * 2.2) % 1, 4.2, '#ff9c38');
+          battleLight.color.set('#ff6f22');
+          battleLight.position.set(shieldX, 14.0, 4.5);
+          battleLight.intensity = 34;
         }
-      } else if (p < 7.6) {
-        /* ── Phase 2 (3.6–7.6s)：踏浪突进！拳脚近身激斗 ── */
-        const u = (p - 3.6) / 4.0;
-        const dash = Math.sin(u * Math.PI);
-        ux = -9.2 + dash * 5.2;
-        kx = 9.4 - dash * 3.8;
-        const punch = Math.sin(u * Math.PI * 5.0);
-        uBody.rotation.y = punch * 0.34;
-        uBody.rotation.x = 0.22;
-        uArmR.rotation.set(-1.55 - Math.max(0, punch) * 0.45, -0.1, 0.15);
-        uArmR.userData.elbow.rotation.set(-0.2 - Math.max(0, -punch) * 0.9, 0, 0);
-        uArmL.rotation.set(-1.55 - Math.max(0, -punch) * 0.45, 0.1, -0.15);
-        uArmL.userData.elbow.rotation.set(-0.2 - Math.max(0, punch) * 0.9, 0, 0);
-        uLegL.rotation.x = Math.sin(u * Math.PI * 4) * 0.36;
-        uLegR.rotation.x = -Math.sin(u * Math.PI * 4) * 0.36;
-
-        // 怪兽挥爪还击 + 挨拳震颤
-        kArmL.rotation.set(-1.15 + Math.sin(u * Math.PI * 5) * 0.65, 0, -0.35);
-        kArmR.rotation.set(-1.15 - Math.sin(u * Math.PI * 5) * 0.65, 0, 0.35);
-        kHead.rotation.y = Math.sin(u * Math.PI * 5) * 0.28;
-        kJaw.rotation.x = 0.52;
-        tail1.rotation.y = Math.sin(t * 5.2) * 0.55;
-
-        // 拳劲交锋火星爆闪
-        if (dash > 0.55 && Math.abs(punch) > 0.65) {
-          impactGroup.visible = true;
-          impactGroup.position.set((ux + kx) * 0.5, 13.5, 0.3);
-          impactOrb.scale.setScalar(0.9);
-          impactOrbM.color.set('#ffe484');
-          for (const sp of sparks) {
-            const su = (t * 3.5 + sp.ph) % 1;
-            sp.mesh.position.set(sp.vx * su * 4.5, sp.vy * su * 4.5, sp.vz * su * 4.5);
-            sp.mat.opacity = (1 - su) * 0.92;
-          }
-          battleLight.color.set('#ffcf68');
-          battleLight.position.set((ux + kx) * 0.5, 13.8, 3.5);
-          battleLight.intensity = 28;
+      } else if (p < 6.4) {
+        /* ── Phase 2 (3.4–6.4s)：沉拳蓄力 → 疾步爆冲重拳 → 0.28s 命中顿帧 → 怪兽惨嚎后仰 + 利爪反劈 ── */
+        const q = p - 3.4;
+        if (q < 0.65) {
+          // 蓄力压身，右拳大幅后拉，左臂前探测距
+          const c = easeInOut(q / 0.65);
+          ux = -10.4 + c * 1.0;
+          uBody.position.y = 8.45;
+          uBody.rotation.set(0.32, -0.52 * c, 0);
+          uHead.rotation.set(-0.22, 0.52 * c, 0);
+          uArmR.rotation.set(0.65 * c, -0.35, 0.45); uArmR.userData.elbow.rotation.set(-1.35, 0, 0);
+          uArmL.rotation.set(-1.38, 0.22, -0.2); uArmL.userData.elbow.rotation.set(-0.45, 0, 0);
+        } else if (q < 1.05) {
+          // 爆发突进！0.4s 内闪电跨步轰出重直拳
+          const s = easeOut((q - 0.65) / 0.4);
+          ux = -9.4 + s * 10.6;
+          kx = 9.5 - s * 1.4;
+          uBody.position.y = 8.65;
+          uBody.rotation.set(0.35, -0.52 + s * 1.05, 0);
+          uHead.rotation.set(-0.22, 0.52 - s * 1.05, 0);
+          uArmR.rotation.set(-1.68, 0.08, 0.06); uArmR.userData.elbow.rotation.set(-0.08, 0, 0);
+          uArmL.rotation.set(0.55, 0.25, -0.38); uArmL.userData.elbow.rotation.set(-1.15, 0, 0);
+          uLegL.rotation.set(-0.48, 0, 0); uLegR.rotation.set(0.45, 0, 0);
+        } else if (q < 1.38) {
+          // 0.33s 黄金命中顿帧（Hit-Stop）：双拳嵌击怪兽下颚，冲击波炸裂！
+          const hu = (q - 1.05) / 0.33;
+          ux = 1.2;
+          kx = 8.1 + hu * 0.4;
+          uBody.position.y = 8.65;
+          uBody.rotation.set(0.35, 0.53, 0);
+          uHead.rotation.set(-0.22, -0.53, 0);
+          uArmR.rotation.set(-1.68, 0.08, 0.06); uArmR.userData.elbow.rotation.set(-0.08, 0, 0);
+          uArmL.rotation.set(0.55, 0.25, -0.38); uArmL.userData.elbow.rotation.set(-1.15, 0, 0);
+          kBody.rotation.set(-0.28, 0.25, 0);
+          kHead.rotation.set(-0.55, 0.32, 0);
+          kJaw.rotation.x = 0.65;
+          setSparkBurst(4.6, 14.8, 0.3, hu, 6.2, '#ffe888');
+          battleLight.color.set('#ffcf5c');
+          battleLight.position.set(4.6, 14.8, 4.0);
+          battleLight.intensity = 42 * (1 - hu * 0.5);
+        } else if (q < 2.2) {
+          // 怪兽受重创踉跄后退，随即暴怒挥动巨爪猛劈逼退奥特曼
+          const r = easeInOut((q - 1.38) / 0.82);
+          kx = 8.5 + Math.sin(r * Math.PI) * 2.2;
+          ux = 1.2 - r * 7.8;
+          kBody.rotation.set(-0.28 * (1 - r) + 0.24 * r, 0, 0);
+          kHead.rotation.set(-0.55 * (1 - r), 0, 0);
+          kArmR.rotation.set(-1.85 + r * 2.1, 0, 0.45);
+          kJaw.rotation.x = 0.62;
+          // 奥特曼交叉双臂格挡后撤滑步
+          uBody.position.y = 8.6;
+          uBody.rotation.set(0.24, 0, 0);
+          uArmL.rotation.set(-1.35, 0.55, -0.4); uArmL.userData.elbow.rotation.set(-1.25, 0, 0);
+          uArmR.rotation.set(-1.35, -0.55, 0.4); uArmR.userData.elbow.rotation.set(-1.25, 0, 0);
+        } else {
+          // 稳住身形拉开距离，为飞踢蓄力
+          const b = easeOut((q - 2.2) / 0.8);
+          ux = -6.6 - b * 3.4;
+          kx = 8.5 + b * 1.4;
+          uBody.position.y = 8.2;
         }
-      } else if (p < 12.8) {
-        /* ── Phase 3 (7.6–12.8s)：红灯急闪 → 蓄力 → 经典 L 型十字必杀「斯派修姆光线」！ ── */
-        const blink = Math.sin(t * 22.0) > 0;
-        timerM.color.set(blink ? '#ff2a3c' : '#6a1218');
-        timerM.emissive.set(blink ? '#ff1828' : '#2a0608');
-        timerM.emissiveIntensity = blink ? 3.2 : 0.4;
+      } else if (p < 9.2) {
+        /* ── Phase 3 (6.4–9.2s)：经典硬核「奥特飞踢」凌空俯冲破防！ ── */
+        const kq = p - 6.4;
+        if (kq < 0.45) {
+          // 深度下蹲蓄力起跳
+          const c = easeInOut(kq / 0.45);
+          ux = -10.0;
+          uBody.position.y = 8.95 - c * 1.65;
+          uBody.rotation.set(0.42 * c, 0, 0);
+          uLegL.rotation.set(-0.55 * c, 0, 0); uLegR.rotation.set(0.55 * c, 0, 0);
+        } else if (kq < 1.15) {
+          // 凌空跃起 6.8m 水平飞踢直刺怪兽胸口！
+          const f = easeOut((kq - 0.45) / 0.7);
+          ux = -10.0 + f * 12.2;
+          uy = Math.sin(f * Math.PI * 0.78) * 6.8;
+          ultra.rotation.set(0, Math.PI / 2, 1.18 * Math.min(1, f * 1.5)); // 凌空斜俯冲飞踢姿态！
+          uBody.rotation.set(0.05, 0, 0);
+          uLegR.rotation.set(-1.42, 0, 0); // 右腿如利剑般绷直前踢
+          uLegL.rotation.set(0.58, 0, 0);  // 左腿后收蓄势
+          uArmL.rotation.set(0.85, 0, -0.65); uArmR.rotation.set(0.85, 0, 0.65);
+        } else if (kq < 1.52) {
+          // 飞踢命中怪兽胸膛！0.37s 震撼顿帧 + 爆裂冲击波！
+          const hu = (kq - 1.15) / 0.37;
+          ux = 2.2; uy = 4.2;
+          kx = 9.9 + hu * 0.8;
+          ultra.rotation.set(0, Math.PI / 2, 1.18);
+          uLegR.rotation.set(-1.42, 0, 0); uLegL.rotation.set(0.58, 0, 0);
+          uArmL.rotation.set(0.85, 0, -0.65); uArmR.rotation.set(0.85, 0, 0.65);
+          kBody.rotation.set(-0.36, 0, 0);
+          kHead.rotation.set(-0.48, 0, 0);
+          kArmL.rotation.set(-1.6, 0, -0.5); kArmR.rotation.set(-1.6, 0, 0.5);
+          setSparkBurst(6.4, 13.6, 0.25, hu, 7.2, '#78f2ff');
+          battleLight.color.set('#6ae8ff');
+          battleLight.position.set(6.4, 13.6, 4.5);
+          battleLight.intensity = 48 * (1 - hu * 0.4);
+        } else {
+          // 干净利落空翻后撤落地扎稳马步，怪兽重创连退 3.5m
+          const lf = easeOut((kq - 1.52) / 1.28);
+          ux = 2.2 - lf * 11.8;
+          uy = Math.sin(lf * Math.PI) * 5.2;
+          ultra.rotation.set(0, Math.PI / 2, 1.18 * (1 - lf) - lf * Math.PI * 2); // 后空翻一圈帅气落地！
+          kx = 10.7 + Math.sin(lf * Math.PI * 0.6) * 1.4;
+          kBody.rotation.set(-0.32 * (1 - lf), 0, 0);
+          kHead.rotation.set(-0.42 * (1 - lf), 0, 0);
+        }
+      } else if (p < 15.2) {
+        /* ── Phase 4 (9.2–15.2s)：胸口红灯急警 → 沉腰蓄能 → 经典 L 型十字「斯派修姆光线」强力压制！ ── */
+        const blink = Math.sin(t * 20.0) > 0;
+        timerM.color.set(blink ? '#ff2032' : '#4a0c10');
+        timerM.emissive.set(blink ? '#ff1424' : '#180406');
+        timerM.emissiveIntensity = blink ? 3.4 : 0.25;
 
         ux = -9.6;
-        if (p < 9.1) {
-          // 7.6–9.1s：双臂舒展集聚宇宙之光
-          const c = (p - 7.6) / 1.5;
-          const sweep = Math.sin(c * Math.PI * 0.5);
-          uArmL.rotation.set(-1.3 * sweep, 0.4 * (1 - sweep), -1.1 * (1 - sweep));
-          uArmR.rotation.set(-1.3 * sweep, -0.4 * (1 - sweep), 1.1 * (1 - sweep));
-          uArmL.userData.elbow.rotation.set(-0.4 * sweep, 0, 0);
-          uArmR.userData.elbow.rotation.set(-0.4 * sweep, 0, 0);
+        kx = 10.6;
+        if (p < 10.7) {
+          const c = easeInOut((p - 9.2) / 1.5);
+          uBody.position.y = 8.65;
+          uBody.rotation.set(0.14, 0, 0);
+          uArmL.rotation.set(-1.35 * c, 0.35 * (1 - c), -1.25 * (1 - c));
+          uArmR.rotation.set(-1.35 * c, -0.35 * (1 - c), 1.25 * (1 - c));
+          uArmL.userData.elbow.rotation.set(-0.4 * c, 0, 0);
+          uArmR.userData.elbow.rotation.set(-0.4 * c, 0, 0);
           chargeOrb.visible = true;
-          chargeOrb.position.set(ux + 2.8, 14.2, 0.25);
-          chargeOrb.scale.setScalar(0.35 + c * 1.15);
-          chargeM.opacity = 0.25 + c * 0.65;
+          chargeOrb.position.set(ux + 2.9, 13.8, 0.25);
+          chargeOrb.scale.setScalar(0.35 + c * 1.25);
+          chargeM.opacity = 0.28 + c * 0.68;
           battleLight.color.set('#58e8ff');
-          battleLight.position.set(ux + 3.0, 14.2, 4.0);
-          battleLight.intensity = c * 28;
+          battleLight.position.set(ux + 3.0, 14.0, 4.0);
+          battleLight.intensity = c * 30;
         } else {
-          // 9.1–12.8s：经典 L 型十字姿势释放斯派修姆必杀光线！！
-          const bf = (p - 9.1) / 3.7;
+          const bf = (p - 10.7) / 4.5;
           const fade = bf > 0.88 ? (1 - bf) / 0.12 : 1.0;
-          // 右臂前举竖起、左臂横搭右腕形成经典 L 型「十」字斯派修姆光线姿！
-          uBody.rotation.x = 0.08;
+          // 严肃稳固的经典 L 型十字必杀光线姿态（沉腰定身、纹丝不动）
+          uBody.position.y = 8.65;
+          uBody.rotation.set(0.12, 0, 0);
+          uHead.rotation.set(-0.08, 0, 0);
           uArmR.rotation.set(-0.68, -0.15, 0.18);
           uArmR.userData.elbow.rotation.set(-1.72, 0, 0);
           uArmL.rotation.set(-1.32, 0.55, -0.45);
           uArmL.userData.elbow.rotation.set(-0.35, 0, 0.85);
 
-          // 怪兽中招剧烈震颤、仰头惨嚎后退！
-          const shake = Math.sin(t * 42.0) * 0.35 * fade;
-          kx = 9.4 + bf * 2.6 + shake;
-          kBody.rotation.x = -0.26 * fade;
-          kHead.rotation.x = -0.45 * fade;
-          kJaw.rotation.x = 0.72;
+          // 怪兽遭光线强力贯胸，剧烈震颤一步步被压退
+          const shake = Math.sin(t * 48.0) * 0.26 * fade;
+          kx = 10.6 + bf * 2.8 + shake;
+          kBody.rotation.set(-0.32 * fade, 0, 0);
+          kHead.rotation.set(-0.52 * fade, 0, 0);
+          kJaw.rotation.x = 0.74;
           kArmL.rotation.set(-1.85, 0, -0.65);
           kArmR.rotation.set(-1.85, 0, 0.65);
 
@@ -1496,77 +1574,409 @@ export function buildMicroStories(scene, env) {
           const hitX = kx - 2.6;
           const span = Math.max(2.0, hitX - startX);
           beamGroup.visible = true;
-          beamGroup.position.set(startX, 14.3, 0.2);
-          const pulse = (0.92 + Math.sin(t * 36.0) * 0.14) * fade;
+          beamGroup.position.set(startX, 13.8, 0.2);
+          const pulse = (0.94 + Math.sin(t * 38.0) * 0.1) * fade;
           beamGroup.scale.set(span, pulse, pulse);
-          beamCoreM.opacity = 0.96 * fade;
-          beamAuraM.opacity = 0.64 * fade;
-          ringMat.opacity = 0.85 * fade;
+          beamCoreM.opacity = 0.98 * fade;
+          beamAuraM.opacity = 0.66 * fade;
+          ringMat.opacity = 0.88 * fade;
           for (let i = 0; i < beamRings.length; i++) {
-            const ru = (t * 2.6 + i / beamRings.length) % 1;
+            const ru = (t * 2.9 + i / beamRings.length) % 1;
             beamRings[i].position.x = ru;
             beamRings[i].scale.set(1, 0.85 + Math.sin(ru * Math.PI) * 0.45, 0.85 + Math.sin(ru * Math.PI) * 0.45);
           }
 
-          // 怪兽胸口爆裂光球 + 扩张冲击波 + 漫天火花
-          impactGroup.visible = true;
-          impactGroup.position.set(hitX, 14.1, 0.2);
-          impactOrb.scale.setScalar((1.45 + Math.sin(t * 32) * 0.35) * fade);
-          impactOrbM.color.set('#c4fbff');
-          impactOrbM.opacity = 0.9 * fade;
-          for (const sr of shockRings) {
-            const su = (t * 2.8 + sr.offset) % 1;
-            sr.mesh.scale.setScalar(0.8 + su * 3.4);
-            sr.mat.opacity = (1 - su) * 0.88 * fade;
-          }
-          for (const sp of sparks) {
-            const su = (t * 2.5 + sp.ph) % 1;
-            sp.mesh.position.set(sp.vx * su * 6.5, sp.vy * su * 6.5, sp.vz * su * 6.5);
-            sp.mat.opacity = (1 - su) * 0.95 * fade;
-          }
-          battleLight.color.set('#62ecff');
-          battleLight.position.set((startX + hitX) * 0.5, 14.6, 5.5);
-          battleLight.intensity = (46 + Math.sin(t * 30) * 10) * fade;
+          setSparkBurst(hitX, 13.8, 0.2, (t * 2.6) % 1, 6.8, '#b8faff');
+          impactOrbM.opacity = 0.92 * fade;
+          battleLight.color.set('#58ebff');
+          battleLight.position.set((startX + hitX) * 0.5, 14.2, 5.5);
+          battleLight.intensity = 52 * fade;
         }
       } else {
-        /* ── Phase 4 (12.8–16s)：余波火花消散，怪兽踉跄重整，光之巨人振臂护城 ── */
-        const r = (p - 12.8) / 3.2;
-        kx = 12.0 - r * 2.6;
-        kBody.rotation.x = -0.22 * (1 - r);
-        kHead.rotation.x = -0.32 * (1 - r);
-        // 奥特曼右拳上举致意后回到备战姿
-        const salute = Math.sin(r * Math.PI);
-        uArmR.rotation.set(-0.85 - salute * 1.9, -0.2, 0.32);
-        uArmR.userData.elbow.rotation.set(-0.65 * (1 - salute), 0, 0);
-        if (r < 0.65) {
-          impactGroup.visible = true;
-          impactGroup.position.set(kx - 2.0, 14.0 + r * 3.0, 0.2);
-          impactOrb.scale.setScalar(1.3 * (1 - r / 0.65));
-          impactOrbM.color.set('#ff8838');
-          impactOrbM.opacity = 0.65 * (1 - r / 0.65);
-          for (const sp of sparks) {
-            const su = (t * 1.4 + sp.ph) % 1;
-            sp.mesh.position.set(sp.vx * su * 5.5, sp.vy * su * 6.5, sp.vz * su * 5.5);
-            sp.mat.opacity = (1 - su) * (1 - r / 0.65) * 0.85;
-          }
+        /* ── Phase 5 (15.2–18s)：烟尘余烬飘散，奥特曼严阵戒备凝视怪兽重整（绝不欢呼跳舞） ── */
+        const r = easeInOut((p - 15.2) / 2.8);
+        ux = -9.6 + r * 0.1;
+        kx = 13.4 - r * 3.9;
+        kBody.rotation.set(-0.28 * (1 - r) + 0.12 * r, 0, 0);
+        kHead.rotation.set(-0.38 * (1 - r), 0, 0);
+        if (r < 0.6) {
+          setSparkBurst(kx - 2.0, 13.6 + r * 3.0, 0.2, r / 0.6, 5.6, '#ff8030');
         }
       }
 
-      ultra.position.x = ux;
+      ultra.position.set(ux, uy, 0.25);
       kaiju.position.x = kx;
 
-      // 脚下激荡水花环随两人脚步实时跟随扩散
       for (const sp of splashes) {
-        const u = (t * 0.95 + sp.ph) % 1;
+        const u = (t * 1.05 + sp.ph) % 1;
         sp.mesh.position.x = sp.bx < 0 ? ux : kx;
-        sp.mesh.scale.setScalar(0.85 + u * 2.15);
-        sp.mat.opacity = (1 - u) * 0.52;
+        sp.mesh.visible = sp.bx < 0 ? uy < 0.6 : true;
+        sp.mesh.scale.setScalar(0.85 + u * 2.25);
+        sp.mat.opacity = (1 - u) * 0.55;
       }
     });
   }
 
-  /* ───────── 供「画中戏」直达面板调用的 9 处微剧情近景书签 ───────── */
+  /* ============================================================================
+   *  十 · 北宋 · 虹桥坊「白衣剑客 vs 玄衣刀客」严肃武侠轻功对决（14秒循环）
+   *  立于虹桥坊后开阔青石广场，与开宝寺灵感铁塔、宋式飞檐同框：
+   *    Phase 1 (0–2.2s)：沉步凝视蓄势，衣袂披风随风猎猎，落英拂地
+   *    Phase 2 (2.2–5.2s)：疾步交锋快剑拆招，金铁交鸣顿帧 + 火星迸裂 + 刀光剑影弧芒
+   *    Phase 3 (5.2–10.0s)：轻功腾空 5 米凌空对剑！水墨青锋与暗金刀芒在飞檐之上轰然相撞
+   *    Phase 4 (10.0–14.0s)：月牙剑气横空破风，刀客力劈斩碎剑气，二人稳落青石凝神收势
+   * ============================================================================ */
+  {
+    const wuxiaRoot = new THREE.Group();
+    wuxiaRoot.position.set(-142.0, GROUND_Y, -14.8);
+    scene.add(wuxiaRoot);
+
+    const easeOut3 = (x) => 1 - Math.pow(1 - THREE.MathUtils.clamp(x, 0, 1), 3);
+    const easeIO = (x) => { const c = THREE.MathUtils.clamp(x, 0, 1); return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2; };
+
+    /* ── 构造带飘逸长袍、宽袖、飘带与精雕长剑/雁翎刀的武侠宗师 ── */
+    function buildWuxiaMaster(cfg) {
+      const root = new THREE.Group();
+      const body = new THREE.Group();
+      body.position.y = 0.92;
+      root.add(body);
+
+      const robeM = mat(cfg.robe, { roughness: 0.78 });
+      const sashM = mat(cfg.sash, { roughness: 0.72 });
+      const skinM = mat('#e8c7a3', { roughness: 0.85 });
+      const hairM = mat('#1d1917', { roughness: 0.88 });
+      const bootM = mat('#221f1d', { roughness: 0.85 });
+      const steelM = new THREE.MeshStandardMaterial({ color: '#e6eef5', roughness: 0.16, metalness: 0.92 });
+      const hiltM = mat('#c89c46', { roughness: 0.35, metalness: 0.65 });
+
+      // 下身马步双腿与飘摆长袍下摆
+      const legL = new THREE.Group(); legL.position.set(-0.16, 0.92, 0);
+      const lMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.92, 8), bootM);
+      lMesh.position.y = -0.46; legL.add(lMesh);
+      const legR = new THREE.Group(); legR.position.set(0.16, 0.92, 0);
+      const rMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.92, 8), bootM);
+      rMesh.position.y = -0.46; legR.add(rMesh);
+      root.add(legL, legR);
+
+      // 飘逸武侠广袖长衫（上身 + 下摆裙片）
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.44, 0.82, 10), robeM);
+      skirt.position.y = -0.32; skirt.castShadow = true; body.add(skirt);
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.21, 0.68, 10), robeM);
+      torso.position.y = 0.36; torso.castShadow = true; body.add(torso);
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.14, 10), sashM);
+      belt.position.y = 0.08; body.add(belt);
+
+      // 随风翻飞的侠客披风 / 丝绸长飘带
+      const cape = new THREE.Group();
+      cape.position.set(0, 0.64, -0.18);
+      body.add(cape);
+      const capeMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(cfg.hasCape ? 0.62 : 0.16, cfg.hasCape ? 1.18 : 0.95, 0.03),
+        sashM
+      );
+      capeMesh.position.y = cfg.hasCape ? -0.58 : -0.46;
+      capeMesh.castShadow = true;
+      cape.add(capeMesh);
+
+      // 头颅 + 束发高冠 / 竹编侠客斗笠
+      const head = new THREE.Group();
+      head.position.set(0, 0.88, 0);
+      body.add(head);
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), skinM);
+      skull.castShadow = true; head.add(skull);
+      const bun = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.14, 8), hairM);
+      bun.position.set(0, 0.2, -0.04); head.add(bun);
+      if (cfg.conicalHat) {
+        const hat = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.2, 14), mat('#6c583c', { roughness: 0.88 }));
+        hat.position.set(0, 0.16, 0); hat.castShadow = true; head.add(hat);
+      } else {
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.08, 8), hiltM);
+        crown.position.set(0, 0.22, -0.04); head.add(crown);
+      }
+
+      // 左右可动臂（左剑指 / 右执神兵）
+      const armL = new THREE.Group(); armL.position.set(-0.29, 0.62, 0); body.add(armL);
+      const aLm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.11, 0.64, 8), robeM);
+      aLm.position.y = -0.32; armL.add(aLm);
+
+      const armR = new THREE.Group(); armR.position.set(0.29, 0.62, 0); body.add(armR);
+      const aRm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.11, 0.64, 8), robeM);
+      aRm.position.y = -0.32; armR.add(aRm);
+
+      // 兵刃：白衣执青霜长剑 / 玄衣执厚背雁翎刀
+      const weapon = new THREE.Group();
+      weapon.position.set(0, -0.62, 0.08);
+      weapon.rotation.x = Math.PI * 0.48;
+      armR.add(weapon);
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 6), hiltM);
+      weapon.add(grip);
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.08), hiltM);
+      guard.position.y = 0.14; weapon.add(guard);
+      if (cfg.weapon === 'sword') {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.38, 0.018), steelM);
+        blade.position.y = 0.84; weapon.add(blade);
+        const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.03, 0.28, 6), sashM);
+        tassel.position.y = -0.24; weapon.add(tassel);
+      } else {
+        // 玄铁雁翎刀（微宽刀身 + 刀背弧脊）
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.095, 1.32, 0.025), steelM);
+        blade.position.y = 0.80; weapon.add(blade);
+        const backEdge = new THREE.Mesh(new THREE.BoxGeometry(0.032, 1.28, 0.03), mat('#2d3036', { metalness: 0.7 }));
+        backEdge.position.set(-0.045, 0.80, 0); weapon.add(backEdge);
+      }
+
+      root.scale.setScalar(1.22); // 微幅英雄比例，广场中清晰醒目
+      return { root, body, head, armL, armR, legL, legR, cape, weapon };
+    }
+
+    const whiteHero = buildWuxiaMaster({ robe: '#f2ece0', sash: '#2d5c78', weapon: 'sword', hasCape: false, conicalHat: false });
+    whiteHero.root.position.set(-3.2, 0, 0);
+    whiteHero.root.rotation.y = Math.PI / 2; // 面向东 (+X)
+    wuxiaRoot.add(whiteHero.root);
+
+    const blackHero = buildWuxiaMaster({ robe: '#212228', sash: '#8c231c', weapon: 'saber', hasCape: true, conicalHat: true });
+    blackHero.root.position.set(3.2, 0, 0);
+    blackHero.root.rotation.y = -Math.PI / 2; // 面向西 (-X)
+    wuxiaRoot.add(blackHero.root);
+
+    /* ── 武侠水墨刀光剑气与金铁交鸣特效 ── */
+    // 1. 青霜月牙剑气（半透明弧光）
+    const slashWhiteM = new THREE.MeshBasicMaterial({
+      color: '#a8f4ff', transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const slashWhite = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.65, 22, 1, -Math.PI * 0.42, Math.PI * 0.84), slashWhiteM);
+    wuxiaRoot.add(slashWhite);
+
+    // 2. 玄铁暗金刀芒（红金弧光）
+    const slashBlackM = new THREE.MeshBasicMaterial({
+      color: '#ff9642', transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const slashBlack = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.75, 22, 1, Math.PI * 0.58, Math.PI * 0.84), slashBlackM);
+    wuxiaRoot.add(slashBlack);
+
+    // 3. 飞射月牙剑气波（Phase 4 一剑霜寒破空而出！）
+    const waveM = new THREE.MeshBasicMaterial({
+      color: '#c2fbff', transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const swordWave = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.55, 18, 1, -Math.PI * 0.45, Math.PI * 0.9), waveM);
+    wuxiaRoot.add(swordWave);
+
+    // 4. 金铁交鸣火星爆点 + 剑气冲击光环 + 飘舞落瓣
+    const clashGrp = new THREE.Group();
+    wuxiaRoot.add(clashGrp);
+    const clashRingM = new THREE.MeshBasicMaterial({
+      color: '#ffea9c', transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const clashRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.72, 20), clashRingM);
+    clashGrp.add(clashRing);
+    const clashSparks = [];
+    const wSparkGeo = new THREE.SphereGeometry(0.065, 5, 4);
+    for (let i = 0; i < 12; i++) {
+      const sm = new THREE.MeshBasicMaterial({
+        color: i % 2 === 0 ? '#fff0a8' : '#7ef0ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+      });
+      const m = new THREE.Mesh(wSparkGeo, sm);
+      clashGrp.add(m);
+      const a = (i / 12) * Math.PI * 2;
+      clashSparks.push({ mesh: m, mat: sm, vx: Math.cos(a), vy: Math.sin(a) * 0.8 + 0.25, vz: ((i % 3) - 1) * 0.45 });
+    }
+
+    // 10 枚随剑风卷起的春日桃花瓣（东方武侠诗意氛围）
+    const wPetals = [];
+    const petalGeoW = new THREE.PlaneGeometry(0.14, 0.09);
+    const petalMatW = new THREE.MeshBasicMaterial({ color: '#f4b8c2', side: THREE.DoubleSide, transparent: true, opacity: 0.82 });
+    for (let i = 0; i < 10; i++) {
+      const pm = new THREE.Mesh(petalGeoW, petalMatW);
+      wuxiaRoot.add(pm);
+      wPetals.push({ mesh: pm, ph: i * 0.63, rad: 1.8 + (i % 4) * 0.9, h0: 0.4 + (i % 5) * 0.85 });
+    }
+
+    function triggerClash(cx, cy, u, scale = 1.0) {
+      clashGrp.visible = true;
+      clashGrp.position.set(cx, cy, 0.15);
+      clashRing.scale.setScalar((0.5 + u * 2.6) * scale);
+      clashRingM.opacity = Math.max(0, (1 - u) * 0.92);
+      for (const s of clashSparks) {
+        s.mesh.position.set(s.vx * u * 2.4 * scale, s.vy * u * 2.4 * scale, s.vz * u * 1.8 * scale);
+        s.mat.opacity = Math.max(0, (1 - u) * 0.96);
+      }
+    }
+
+    const WCYCLE = 14.0;
+    updaters.push((t) => {
+      const p = t % WCYCLE;
+
+      slashWhiteM.opacity = 0;
+      slashBlackM.opacity = 0;
+      waveM.opacity = 0;
+      clashGrp.visible = false;
+
+      // 基础稳健武学架势（低马步、单手剑指、兵刃斜横护胸）
+      let wx = -3.3, wy = 0, bx = 3.3, by = 0;
+      whiteHero.root.rotation.set(0, Math.PI / 2, 0);
+      blackHero.root.rotation.set(0, -Math.PI / 2, 0);
+      whiteHero.body.rotation.set(0.14, -0.28, 0);
+      blackHero.body.rotation.set(0.16, 0.28, 0);
+      whiteHero.armL.rotation.set(-1.1, 0.35, -0.35);
+      whiteHero.armR.rotation.set(-0.95, -0.25, 0.32);
+      whiteHero.weapon.rotation.set(Math.PI * 0.42, 0, 0);
+      whiteHero.legL.rotation.x = -0.32; whiteHero.legR.rotation.x = 0.32;
+
+      blackHero.armL.rotation.set(-0.85, -0.2, -0.3);
+      blackHero.armR.rotation.set(-1.25, 0.25, 0.25);
+      blackHero.weapon.rotation.set(Math.PI * 0.48, 0, 0);
+      blackHero.legL.rotation.x = -0.34; blackHero.legR.rotation.x = 0.34;
+
+      // 衣袂披风随风拂动
+      whiteHero.cape.rotation.x = 0.28 + Math.sin(t * 4.5) * 0.14;
+      blackHero.cape.rotation.x = 0.32 + Math.sin(t * 4.2 + 1.0) * 0.16;
+
+      if (p < 2.2) {
+        /* ── Phase 1 (0–2.2s)：肃杀对峙，沉步拔剑蓄势 ── */
+        const c = easeIO(p / 2.2);
+        wx = -3.6 + c * 0.4;
+        bx = 3.6 - c * 0.4;
+        whiteHero.body.position.y = 0.88 - c * 0.06;
+        blackHero.body.position.y = 0.88 - c * 0.06;
+      } else if (p < 5.2) {
+        /* ── Phase 2 (2.2–5.2s)：疾步交锋三招快剑（爆发突刺 → 刀剑相交顿帧 → 力劈拆招） ── */
+        const q = p - 2.2;
+        if (q < 0.45) {
+          // 闪电疾步突刺！
+          const s = easeOut3(q / 0.45);
+          wx = -3.2 + s * 2.15; bx = 3.2 - s * 2.15;
+          whiteHero.body.rotation.set(0.32, 0.42, 0);
+          whiteHero.armR.rotation.set(-1.55, 0.15, 0.08);
+          blackHero.armR.rotation.set(-1.85, 0.2, -0.25);
+          whiteHero.cape.rotation.x = 0.85; blackHero.cape.rotation.x = 0.85;
+        } else if (q < 0.95) {
+          // 第一招剑刀相交顿帧 + 金铁火星四溅！
+          const hu = (q - 0.45) / 0.5;
+          wx = -1.05; bx = 1.05;
+          whiteHero.body.rotation.set(0.28, 0.35, 0);
+          whiteHero.armR.rotation.set(-1.52, 0.12, 0.1);
+          blackHero.body.rotation.set(0.25, -0.3, 0);
+          blackHero.armR.rotation.set(-1.45, -0.2, -0.18);
+          slashWhite.position.set(-0.2, 1.55, 0.25);
+          slashWhite.rotation.set(0, 0, -0.25);
+          slashWhiteM.opacity = Math.max(0, (1 - hu) * 0.88);
+          triggerClash(0, 1.55, hu, 0.95);
+        } else if (q < 1.95) {
+          // 第二招：玄衣刀客力劈华山（红金刀芒），白衣矮身挑剑化解！
+          const u2 = (q - 0.95) / 1.0;
+          wx = -1.05 - Math.sin(u2 * Math.PI) * 0.55;
+          bx = 1.05 + Math.sin(u2 * Math.PI) * 0.35;
+          blackHero.armR.rotation.set(-2.55 + easeOut3(Math.min(1, u2 * 1.8)) * 1.65, 0, 0.15);
+          whiteHero.body.position.y = 0.72;
+          whiteHero.armR.rotation.set(-1.95, 0.35, -0.25);
+          slashBlack.position.set(0.15, 1.65, 0.25);
+          slashBlack.rotation.set(0, 0, -0.35);
+          slashBlackM.opacity = Math.sin(u2 * Math.PI) * 0.9;
+          if (u2 > 0.32 && u2 < 0.82) triggerClash(-0.1, 1.48, (u2 - 0.32) / 0.5, 1.05);
+        } else {
+          // 震步弹开各自退回三米蓄劲起跳
+          const b = easeOut3((q - 1.95) / 1.05);
+          wx = -1.05 - b * 2.55; bx = 1.05 + b * 2.55;
+          whiteHero.body.position.y = 0.76; blackHero.body.position.y = 0.76;
+        }
+      } else if (p < 10.0) {
+        /* ── Phase 3 (5.2–10.0s)：轻功凌空飞檐对剑（双侠腾跃 5m 高空碰撞！） ── */
+        const a = p - 5.2;
+        if (a < 1.35) {
+          // 腾空而起，衣袂猎猎，凌空向中轴合围！
+          const u = easeOut3(a / 1.35);
+          wx = -3.6 + u * 2.65;
+          bx = 3.6 - u * 2.65;
+          wy = Math.sin(u * Math.PI * 0.55) * 4.9;
+          by = Math.sin(u * Math.PI * 0.55) * 4.9;
+          whiteHero.root.rotation.set(0, Math.PI / 2, -0.42 * u);
+          blackHero.root.rotation.set(0, -Math.PI / 2, 0.42 * u);
+          whiteHero.armR.rotation.set(-2.25, 0.2, 0.15);
+          blackHero.armR.rotation.set(-2.35, -0.2, -0.15);
+          whiteHero.cape.rotation.x = 1.15; blackHero.cape.rotation.x = 1.15;
+        } else if (a < 2.15) {
+          // 凌空绝杀对剑顿帧（y = 5.0m 虹桥坊飞檐之上青锋 × 暗金刀芒交叉炸裂！）
+          const hu = (a - 1.35) / 0.8;
+          wx = -0.95; bx = 0.95; wy = 4.9; by = 4.9;
+          whiteHero.root.rotation.set(0, Math.PI / 2, -0.35);
+          blackHero.root.rotation.set(0, -Math.PI / 2, 0.35);
+          whiteHero.armR.rotation.set(-1.45, 0.1, 0.12);
+          blackHero.armR.rotation.set(-1.45, -0.1, -0.12);
+          slashWhite.position.set(0, 5.9, 0.3); slashWhite.rotation.set(0, 0, 0.45);
+          slashWhite.scale.setScalar(1.35); slashWhiteM.opacity = Math.max(0, (1 - hu) * 0.95);
+          slashBlack.position.set(0, 5.9, 0.3); slashBlack.rotation.set(0, 0, -0.45);
+          slashBlack.scale.setScalar(1.35); slashBlackM.opacity = Math.max(0, (1 - hu) * 0.95);
+          triggerClash(0, 5.9, hu, 1.45);
+        } else {
+          // 优雅轻功倒翻散落青石，滑步稳稳收脚！
+          const d = easeIO((a - 2.15) / 2.65);
+          wx = -0.95 - d * 2.65;
+          bx = 0.95 + d * 2.65;
+          wy = Math.max(0, (1 - d * d) * 4.9);
+          by = Math.max(0, (1 - d * d) * 4.9);
+          const spin = d < 0.72 ? (d / 0.72) * Math.PI * 2 : 0;
+          whiteHero.root.rotation.set(0, Math.PI / 2, -spin);
+          blackHero.root.rotation.set(0, -Math.PI / 2, spin);
+          whiteHero.body.position.y = d > 0.75 ? 0.74 : 0.92;
+          blackHero.body.position.y = d > 0.75 ? 0.74 : 0.92;
+        }
+      } else {
+        /* ── Phase 4 (10.0–14.0s)：一剑霜寒月牙剑气破空 → 刀客力劈斩碎 → 肃穆收剑 ── */
+        const f = p - 10.0;
+        wx = -3.6; bx = 3.6;
+        if (f < 0.6) {
+          // 白衣反手横剑蓄气斩出月牙剑气
+          const s = easeOut3(f / 0.6);
+          whiteHero.body.rotation.set(0.18, -0.65 + s * 1.35, 0);
+          whiteHero.armR.rotation.set(-1.5, -0.6 + s * 1.4, 0.25);
+        } else if (f < 1.8) {
+          // 月牙青锋剑气疾射跨过广场，直逼黑衣刀客！
+          const wu = (f - 0.6) / 1.2;
+          swordWave.position.set(-2.4 + wu * 5.1, 1.55, 0.25);
+          swordWave.scale.set(1.1 + wu * 0.35, 1.35, 1);
+          waveM.opacity = wu < 0.85 ? 0.92 : (1 - wu) / 0.15 * 0.92;
+          // 刀客见剑气逼近，双手举刀猛然竖劈斩碎！
+          if (wu > 0.62) {
+            const cu = (wu - 0.62) / 0.38;
+            blackHero.armR.rotation.set(-2.5 + easeOut3(cu) * 1.7, 0, 0.1);
+            triggerClash(2.6, 1.55, cu, 1.15);
+          }
+        } else {
+          // 二人剑归原位，肃然对峙，花瓣缓缓飘落
+          const r = easeIO((f - 1.8) / 2.2);
+          whiteHero.body.position.y = 0.92;
+          blackHero.body.position.y = 0.92;
+          whiteHero.body.rotation.set(0.14, -0.28 * r, 0);
+          blackHero.body.rotation.set(0.16, 0.28 * r, 0);
+        }
+      }
+
+      slashWhite.scale.setScalar(p >= 5.2 && p < 10.0 ? 1.35 : 1.0);
+      slashBlack.scale.setScalar(p >= 5.2 && p < 10.0 ? 1.35 : 1.0);
+      whiteHero.root.position.set(wx, wy, 0);
+      blackHero.root.position.set(bx, by, 0);
+
+      // 剑气激荡卷起的落英桃花瓣
+      const swirl = (p > 2.2 && p < 11.8) ? 2.4 : 0.9;
+      for (const pt of wPetals) {
+        const ang = t * swirl + pt.ph;
+        pt.mesh.position.set(
+          Math.cos(ang) * pt.rad,
+          (pt.h0 + (wy + by) * 0.22 + Math.sin(t * 1.8 + pt.ph) * 0.45),
+          Math.sin(ang) * pt.rad * 0.55
+        );
+        pt.mesh.rotation.set(t * 2.2 + pt.ph, t * 1.6, t * 1.3);
+      }
+    });
+  }
+
+  /* ───────── 供「画中戏」直达面板调用的 10 处微剧情近景书签 ───────── */
   const STORY_VIGNETTES = [
+    {
+      id: 'wuxia', era: '北宋 · 武侠', title: '虹桥坊 · 飞檐剑影对决',
+      sub: '白衣剑客与玄衣刀客于虹桥坊前疾剑交锋、轻功凌空对斩、月牙剑气破空',
+      cam: { x: -142.0, y: 2.8, z: -15.0, az: 0.58, el: 0.24, dist: 21 },
+      idealTod: null,
+    },
     {
       id: 'rescue', era: '北宋', title: '虹桥抛缆救援',
       sub: '桥头壮汉凌空甩缆，船工奋力拉紧倒桅大船',
